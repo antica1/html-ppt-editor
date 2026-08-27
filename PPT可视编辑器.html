@@ -1,0 +1,1150 @@
+<!doctype html>
+<!--
+  PPT 可视编辑器 (HTML PPT Visual Editor)
+  版本: v1.3.0  |  日期: 2026-08-22
+  作者: 朱国培 (Zhu Guopei) · 上海交通大学医学院附属第九人民医院 放疗中心
+  许可: CC BY-NC-SA 4.0
+  用途: 深蓝学术模板 HTML 课件 (1280×720) 的可视化手动微调编辑器
+  功能: 拖动排版 / 双击改字 / 格式栏(字体字号加粗颜色对齐上下标列表行距图层复制删除) /
+        全选整体移动 / 页面缩略图排序 / 新增删页 / 撤销重做 / 打印PDF / 保存与自动恢复
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPT 可视编辑器 v1.3.0 · 朱国培 · 上海九院放疗中心</title>
+<style>
+/* ============ 编辑器 UI（深蓝学术风） ============ */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#1f4e79; --teal:#1a7f8c; --bg:#0f172a; --panel:#16233c;
+  --line:#2c3e5c; --text:#e2e8f0; --muted:#8fa3bf;
+  --accent:#2dd4bf; --warn:#f59e0b; --danger:#ef4444;
+}
+html,body{height:100%}
+body{
+  display:flex;flex-direction:column;
+  font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;
+  background:linear-gradient(160deg,#0f172a,#14213a);
+  color:var(--text); overflow:hidden;
+}
+/* ---- 顶栏 ---- */
+header{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 14px;background:linear-gradient(90deg,#1f4e79,#1a7f8c);
+  box-shadow:0 2px 12px rgba(0,0,0,.35);z-index:20;
+}
+.brand{display:flex;align-items:baseline;gap:8px;margin-right:8px}
+.brand b{font-size:16px;color:#fff;letter-spacing:1px}
+.brand span{font-size:11px;color:#cfe8f5;opacity:.85}
+.btn{
+  appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
+  color:#fff;padding:5px 12px;border-radius:6px;font-size:13px;cursor:pointer;
+  transition:background .15s,transform .1s;white-space:nowrap;
+}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:#fff;color:#1f4e79;font-weight:700;border-color:#fff}
+.btn.primary:hover{background:#e8f4ff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.sep{width:1px;height:22px;background:rgba(255,255,255,.25);margin:0 4px}
+.grow{flex:1}
+label.small{font-size:12px;color:#cfe8f5;display:flex;align-items:center;gap:6px}
+input[type=range]{accent-color:#fff;width:90px}
+.pagenav{display:flex;align-items:center;gap:6px}
+.pagenav .pg{font:700 13px/1 ui-monospace,Consolas,monospace;color:#fff;min-width:64px;text-align:center}
+.mode-toggle{display:flex;border:1px solid rgba(255,255,255,.35);border-radius:6px;overflow:hidden}
+.mode-toggle button{border:none;background:transparent;color:#dbeafe;padding:5px 12px;font-size:13px;cursor:pointer}
+.mode-toggle button.on{background:#fff;color:#1f4e79;font-weight:700}
+/* ---- 舞台 ---- */
+#stageWrap{flex:1;position:relative;overflow:auto;min-height:0;background:
+  radial-gradient(circle at 50% 20%,rgba(42,88,150,.18),transparent 55%),#0b1424;
+  padding:24px}
+#stage{position:relative;margin:0 auto;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
+#frame{border:none;background:#fff;display:block;position:absolute;top:0;left:0;transform-origin:0 0}
+/* ---- 选中元素浮动工具栏 ---- */
+#fmtBar{
+  position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:250;
+  display:none;align-items:center;gap:2px;flex-wrap:wrap;justify-content:center;
+  max-width:calc(100vw - 20px);
+  padding:6px 10px;border-radius:10px;
+  background:#16233c;border:1px solid #2dd4bf;
+  box-shadow:0 10px 30px rgba(0,0,0,.55);font-size:13px;
+}
+#fmtBar .fgroup{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-right:1px solid #2c3e5c}
+#fmtBar .fgroup:last-of-type{border-right:none}
+#fmtBar .lbl{color:#2dd4bf;font-size:11px;margin-right:2px}
+#fmtBar .tbtn{
+  appearance:none;border:1px solid #33455f;background:#1e2f4a;color:#e2e8f0;
+  min-width:30px;height:28px;padding:0 8px;border-radius:5px;cursor:pointer;font-size:13px;
+}
+#fmtBar .tbtn:hover{background:#2a4064;border-color:#2dd4bf}
+#fmtBar .tbtn.on{background:#0e7490;border-color:#2dd4bf;color:#fff}
+#fmtBar .tbtn.danger:hover{background:#7f1d1d;border-color:#ef4444}
+#fmtBar select{
+  height:28px;border:1px solid #33455f;background:#1e2f4a;color:#e2e8f0;
+  border-radius:5px;font-size:12px;padding:0 4px;outline:none;cursor:pointer;
+}
+#fmtBar input[type=number]{
+  width:54px;height:28px;border:1px solid #33455f;background:#1e2f4a;color:#fff;
+  border-radius:5px;text-align:center;font-size:13px;outline:none;
+}
+#fmtBar input[type=number]:focus{border-color:#2dd4bf}
+#fmtBar .cwrap{
+  display:inline-flex;align-items:center;width:30px;height:28px;border:1px solid #33455f;
+  border-radius:5px;background:#1e2f4a;cursor:pointer;overflow:hidden;position:relative;
+}
+#fmtBar .cwrap:hover{border-color:#2dd4bf}
+#fmtBar .cwrap input[type=color]{
+  appearance:none;border:none;background:none;width:34px;height:34px;cursor:pointer;padding:0;
+  position:absolute;top:-3px;left:-2px;
+}
+#fmtBar .cwrap input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+#fmtBar .cwrap input[type=color]::-webkit-color-swatch{border:none;border-radius:3px}
+#fmtBar .tip{color:#8fa3bf;font-size:11px;margin-left:6px}
+/* ---- 底部状态条 ---- */
+footer{
+  display:flex;align-items:center;gap:16px;padding:6px 14px;
+  background:#0d1626;border-top:1px solid var(--line);font-size:12px;color:var(--muted);z-index:20;
+}
+footer .hint b{color:#2dd4bf;font-weight:600}
+#status{color:#94a8c4}
+#fileInfo{margin-left:auto;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+/* 空状态 */
+#emptyTip{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;color:#64748b;z-index:5;text-align:center;
+}
+#emptyTip .big{font-size:40px;opacity:.6}
+#emptyTip .t1{font-size:18px;color:#94a8c4}
+#emptyTip .t2{font-size:13px;line-height:2}
+#emptyTip .t2 code{background:#1e2f4a;padding:1px 6px;border-radius:4px;color:#7dd3fc}
+#resumeBar{
+  position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:300;
+  display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;
+  background:#fef3c7;border:1px solid #f59e0b;color:#78350f;font-size:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:min(720px,calc(100vw-24px));
+}
+#resumeBar b{color:#92400e}
+#resumeBar .btn{color:#78350f;border-color:#b45309;background:rgba(255,255,255,.4)}
+#resumeBar .btn:hover{background:rgba(255,255,255,.75)}
+#resumeBar .btn.primary{background:#92400e;color:#fef3c7;border-color:#92400e}
+#resumeBar .btn.primary:hover{background:#b45309}
+#saveInfo{color:#2dd4bf;font-size:12px;white-space:nowrap}
+#verInfo{color:#8fa3bf;font-size:11px;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><b>PPT 可视编辑器</b><span>v1.3.0 · 2026-08-22 · 深蓝模板 1280×720</span></div>
+  <button class="btn primary" id="btnOpen">📂 打开 HTML</button>
+  <button class="btn primary" id="btnSave" title="保存当前进度（自包含 HTML，可直接演示/打印，也可下次打开继续编辑）">💾 保存</button>
+  <button class="btn" id="btnPrint">🖨 打印 / PDF</button>
+  <button class="btn" id="btnUndo" disabled>↩ 撤销</button>
+  <button class="btn" id="btnRedo" disabled>↪ 重做</button>
+  <span class="sep"></span>
+  <label class="small">视图 <input type="range" id="zoom" min="40" max="160" value="80"> <span id="zoomVal">80%</span></label>
+  <span class="grow"></span>
+  <button class="btn" id="btnAddText" title="在当前页中央新建一个文本框">＋文本框</button>
+  <button class="btn" id="btnAddImg" title="在当前页添加图片占位框（点击可插入图片）">＋图片位</button>
+  <button class="btn" id="btnAddVideo" title="在当前页添加视频占位框（点击可插入视频）">＋视频位</button>
+  <span class="sep"></span>
+  <button class="btn" id="btnAddPage" title="在当前页后新增空白页">＋页</button>
+  <button class="btn" id="btnDelPage" title="删除当前页（可撤销）">🗑页</button>
+  <button class="btn" id="btnThumbs" title="显示/隐藏页面缩略图（点击跳转 · 拖动排序）">☰ 页面</button>
+  <span class="sep"></span>
+  <div class="mode-toggle" id="modeToggle">
+    <button id="modeEdit" class="on">✎ 编辑</button>
+    <button id="modePlay">▶ 演示</button>
+  </div>
+  <span class="sep"></span>
+  <div class="pagenav">
+    <button class="btn" id="btnPrev">◀</button>
+    <span class="pg" id="pageInfo">0 / 0</span>
+    <button class="btn" id="btnNext">▶</button>
+  </div>
+</header>
+
+<div id="stageWrap">
+  <div id="emptyTip">
+    <div class="big">📐</div>
+    <div class="t1">打开一份深蓝模板 HTML 课件开始编辑</div>
+    <div class="t2">支持：点击选中元素 · <b style="color:#2dd4bf">按住拖动</b> 移动位置 · 双击修改文字 · 改字号<br>
+    导出的文件<b>自包含</b>（图片内嵌），可直接演示 / 打印 PDF</div>
+  </div>
+  <div id="stage"><iframe id="frame"></iframe></div>
+</div>
+
+<div id="fmtBar">
+  <span class="fgroup">
+    <span class="lbl">字体</span>
+    <select id="fFont" title="字体"></select>
+  </span>
+  <span class="fgroup">
+    <span class="lbl">字号</span>
+    <button class="tbtn" id="fsMinus" title="缩小字号">A−</button>
+    <input type="number" id="fsInput" min="6" max="400" step="1" title="字号(px)">
+    <button class="tbtn" id="fsPlus" title="放大字号">A＋</button>
+  </span>
+  <span class="fgroup">
+    <button class="tbtn" id="btnBold" title="加粗">B</button>
+    <button class="tbtn" id="btnItalic" title="斜体">I</button>
+    <button class="tbtn" id="btnUnderline" title="下划线">U</button>
+    <label class="cwrap" title="文字颜色"><input type="color" id="fColor" value="#1f4e79"></label>
+    <label class="cwrap" title="高亮颜色"><input type="color" id="fHilite" value="#fde68a"></label>
+    <button class="tbtn" id="btnClrFmt" title="清除文字颜色/高亮">⌫色</button>
+  </span>
+  <span class="fgroup">
+    <button class="tbtn" id="btnAlignL" title="左对齐">⇤≡</button>
+    <button class="tbtn" id="btnAlignC" title="水平居中">≡</button>
+    <button class="tbtn" id="btnAlignR" title="右对齐">≡⇥</button>
+  </span>
+  <span class="fgroup">
+    <button class="tbtn" id="btnSup" title="上标（编辑文字时选中文字使用）">x²</button>
+    <button class="tbtn" id="btnSub" title="下标（编辑文字时选中文字使用）">x₂</button>
+    <button class="tbtn" id="btnBullet" title="项目符号（编辑文字时使用）">•≡</button>
+    <button class="tbtn" id="btnNumList" title="编号列表（编辑文字时使用）">1≡</button>
+  </span>
+  <span class="fgroup">
+    <span class="lbl">行距</span>
+    <select id="fLineH" title="行距">
+      <option value="1">1.0</option><option value="1.2">1.2</option>
+      <option value="1.5" selected>1.5</option><option value="1.75">1.75</option>
+      <option value="2">2.0</option><option value="2.5">2.5</option>
+    </select>
+  </span>
+  <span class="fgroup">
+    <button class="tbtn" id="btnFront" title="置于顶层">⇪顶</button>
+    <button class="tbtn" id="btnUp" title="上移一层">↑</button>
+    <button class="tbtn" id="btnDown" title="下移一层">↓</button>
+    <button class="tbtn" id="btnBack" title="置于底层">⇩底</button>
+    <button class="tbtn" id="btnDup" title="复制元素">⧉</button>
+    <button class="tbtn danger" id="btnDel" title="删除元素">🗑</button>
+  </span>
+  <span class="tip">拖动=移动 · 双击=改字 · 编辑文字时选中文字可设格式</span>
+</div>
+
+<footer>
+  <span class="hint"><b>操作提示</b>：单击选中 · 拖动移动 · 双击改字 ｜ <b>Ctrl+A</b> 全选当前页整体移动 · Ctrl+单击 多选 · 方向键微调 ｜ ☰页面 缩略图可拖动排序</span>
+  <span id="status">未打开文件</span>
+  <span id="saveInfo"></span>
+  <span id="fileInfo"></span>
+  <span id="verInfo">v1.3.0 · © 2026 朱国培 · 上海九院放疗中心</span>
+</footer>
+
+<input type="file" id="fileInput" accept=".html,.htm" hidden>
+
+<script>
+(() => {
+"use strict";
+/* ================= 元素引用 ================= */
+const $ = id => document.getElementById(id);
+const stageWrap = $('stageWrap'), stage = $('stage'), frame = $('frame');
+const btnOpen=$('btnOpen'), btnSave=$('btnSave'), btnPrint=$('btnPrint');
+const btnUndo=$('btnUndo'), btnRedo=$('btnRedo'), btnPrev=$('btnPrev'), btnNext=$('btnNext');
+const pageInfo=$('pageInfo'), zoom=$('zoom'), zoomVal=$('zoomVal'), fileInput=$('fileInput');
+const fmtBar=$('fmtBar'), fsMinus=$('fsMinus'), fsPlus=$('fsPlus'), fsInput=$('fsInput');
+const fFont=$('fFont'), fLineH=$('fLineH'), fColor=$('fColor'), fHilite=$('fHilite');
+const btnBold=$('btnBold'), btnItalic=$('btnItalic'), btnUnderline=$('btnUnderline');
+const btnClrFmt=$('btnClrFmt'), btnAlignL=$('btnAlignL'), btnAlignC=$('btnAlignC'), btnAlignR=$('btnAlignR');
+const btnSup=$('btnSup'), btnSub=$('btnSub'), btnBullet=$('btnBullet'), btnNumList=$('btnNumList');
+const btnFront=$('btnFront'), btnUp=$('btnUp'), btnDown=$('btnDown'), btnBack=$('btnBack');
+const btnDup=$('btnDup'), btnDel=$('btnDel');
+const btnAddPage=$('btnAddPage'), btnDelPage=$('btnDelPage');
+const btnThumbs=$('btnThumbs');
+// 中英文字体列表
+const FONTS = ['微软雅黑','黑体','宋体','仿宋','楷体','等线','思源黑体','Arial','Times New Roman','Georgia','Impact'];
+FONTS.forEach(f=>{ const o=document.createElement('option'); o.value=f; o.textContent=f; fFont.appendChild(o); });
+const modeEdit=$('modeEdit'), modePlay=$('modePlay'), emptyTip=$('emptyTip');
+const statusEl=$('status'), fileInfo=$('fileInfo');
+const btnAddText=$('btnAddText'), btnAddImg=$('btnAddImg'), btnAddVideo=$('btnAddVideo');
+const saveInfo=$('saveInfo');
+
+/* ================= 状态 ================= */
+let scale = 0.8;                 // 视图缩放
+let doc = null;                  // iframe 内 document
+let cur = 0, total = 0;          // 当前页 / 总页数
+let sel = null;                  // 当前选中元素
+let editing = false;             // 是否正在编辑文字
+let mode = 'edit';               // edit | play
+let fileName = '';               // 打开的文件名
+const undoStack = [], redoStack = [];
+const UNDO_MAX = 60;
+
+/* ================= 工具函数 ================= */
+function toast(msg){ statusEl.textContent = msg; clearTimeout(toast._t); toast._t=setTimeout(()=>{},4000); }
+function slides(){ return doc ? [...doc.querySelectorAll('.deck > .slide')] : []; }
+function showSlide(i){
+  const s = slides(); if(!s.length) return;
+  cur = Math.max(0, Math.min(s.length-1, i));
+  s.forEach((el,j)=> el.classList.toggle('active', j===cur));
+  pageInfo.textContent = (cur+1) + ' / ' + s.length;
+  if(doc){ const t=doc.querySelectorAll('.tp-item'); t.forEach((x,j)=> x.classList.toggle('on', j===cur)); }
+}
+function snapshot(){
+  const deck = doc && doc.querySelector('.deck, body');
+  if(!deck) return;
+  undoStack.push(deck.innerHTML); if(undoStack.length>UNDO_MAX) undoStack.shift();
+  redoStack.length = 0; updateUndoUI();
+}
+function undo(){
+  const deck = doc && doc.querySelector('.deck, body'); if(!deck || !undoStack.length) return;
+  redoStack.push(deck.innerHTML);
+  deck.innerHTML = undoStack.pop();
+  clearSel(); showSlide(cur); refreshThumbs(); updateUndoUI(); statusEl.textContent='已撤销';
+}
+function redo(){
+  const deck = doc && doc.querySelector('.deck, body'); if(!deck || !redoStack.length) return;
+  undoStack.push(deck.innerHTML);
+  deck.innerHTML = redoStack.pop();
+  clearSel(); showSlide(cur); refreshThumbs(); updateUndoUI(); statusEl.textContent='已重做';
+}
+function updateUndoUI(){ btnUndo.disabled=!undoStack.length; btnRedo.disabled=!redoStack.length; }
+
+/* 注入到 iframe 的辅助 CSS：编辑态归一化 + 打印时隐藏编辑痕迹 */
+const EDITOR_CSS = `
+  html,body{padding:0!important;margin:0!important;background:#fff!important}
+  .deck{width:1280px!important;box-shadow:none!important}
+  [data-ds-sel]{outline:2px solid #2dd4bf!important;outline-offset:1px;cursor:move}
+  [data-ds-sel]:hover{outline-color:#5eead4!important}
+  /* —— 选中元素缩放手柄（8 个方向） —— */
+  [data-ds-sel]::before{
+    content:'';position:absolute;z-index:99998;pointer-events:none;
+    top:0;left:0;width:100%;height:100%;
+  }
+  [data-ds-sel] > .ds-handle{
+    position:absolute;z-index:99999;background:#fff;border:1.5px solid #1f4e79;
+    width:9px;height:9px;box-sizing:border-box;pointer-events:auto;display:block;
+  }
+  [data-ds-sel] > .ds-handle.nw{top:-6px;left:-6px;cursor:nwse-resize}
+  [data-ds-sel] > .ds-handle.n{top:-6px;left:50%;margin-left:-4.5px;cursor:ns-resize}
+  [data-ds-sel] > .ds-handle.ne{top:-6px;right:-6px;cursor:nesw-resize}
+  [data-ds-sel] > .ds-handle.e{top:50%;right:-6px;margin-top:-4.5px;cursor:ew-resize}
+  [data-ds-sel] > .ds-handle.se{bottom:-6px;right:-6px;cursor:nwse-resize}
+  [data-ds-sel] > .ds-handle.s{bottom:-6px;left:50%;margin-left:-4.5px;cursor:ns-resize}
+  [data-ds-sel] > .ds-handle.sw{bottom:-6px;left:-6px;cursor:nesw-resize}
+  [data-ds-sel] > .ds-handle.w{top:50%;left:-6px;margin-top:-4.5px;cursor:ew-resize}
+  [data-ds-sel]:hover > .ds-handle{border-color:#1a7f8c}
+  /* 编辑文字时隐藏手柄 */
+  [contenteditable="true"] > .ds-handle{display:none!important}
+  .ds-newbox{outline:1px dashed #7dd3fc;outline-offset:2px;min-width:120px;padding:6px 10px;border-radius:6px;background:rgba(125,211,252,.06)}
+  .ds-slot{outline:2px dashed #2563eb;outline-offset:-2px;background:rgba(37,99,235,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#2563eb;font-size:15px;cursor:pointer;text-align:center;line-height:1.6}
+  .ds-slot:hover{background:rgba(37,99,235,.16)}
+  .ds-slot small{font-size:12px;color:#64748b;display:block}
+  [data-ds-sel2]{outline:2px dashed #5eead4!important;outline-offset:1px}
+  #__thumbPanel__{position:fixed;top:0;left:0;bottom:0;width:238px;background:#0d1626;border-right:1px solid #2c3e5c;z-index:99999;display:flex;flex-direction:column;overflow:hidden}
+  #__thumbPanel__ .tp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;color:#e2e8f0;font-size:12.5px;font-weight:700;border-bottom:1px solid #2c3e5c}
+  #__thumbPanel__ .tp-head button{background:#1e2f4a;border:1px solid #33455f;color:#e2e8f0;border-radius:5px;padding:2px 9px;cursor:pointer;font-size:12px}
+  #__thumbPanel__ .tp-head button:hover{background:#2a4064}
+  #__thumbPanel__ .tp-list{flex:1;overflow:auto;padding:8px}
+  #__thumbPanel__ .tp-item{position:relative;margin-bottom:10px;border-radius:6px;overflow:hidden;border:2px solid transparent;cursor:pointer;background:#fff;height:116px}
+  #__thumbPanel__ .tp-item.on{border-color:#2dd4bf}
+  #__thumbPanel__ .tp-item.dragging{opacity:.4}
+  #__thumbPanel__ .tp-item.over{border-color:#f59e0b}
+  #__thumbPanel__ .tp-scale{transform:scale(0.16);transform-origin:0 0;width:1280px;height:720px;pointer-events:none}
+  #__thumbPanel__ .tp-scale .slide{display:block!important}
+  #__thumbPanel__ .tp-num{position:absolute;top:4px;right:6px;background:rgba(15,23,42,.8);color:#fff;font-size:11px;padding:1px 6px;border-radius:4px}
+  @media print{
+    [data-ds-sel]{outline:none!important}
+    [data-ds-sel2]{outline:none!important}
+    .ds-newbox{outline:none!important;background:none!important}
+    #__thumbPanel__{display:none!important}
+  }
+`;
+
+/* ================= 打开文件 ================= */
+btnOpen.addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', ()=>{
+  const f = fileInput.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => loadHTML(String(reader.result), f.name);
+  reader.readAsText(f, 'utf-8');
+  fileInput.value = '';
+});
+
+function loadHTML(html, name){
+  // 剥离原 <script>（翻页逻辑由编辑器接管，导出时重新生成）
+  const cleaned = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const isFull = /<html[\s>]/i.test(cleaned);
+  const full = isFull ? cleaned : `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:1280px 720px;margin:0}@media print{.slide{display:block;page-break-after:always;break-after:page}}</style></head><body>${cleaned}</body></html>`;
+  frame.srcdoc = full;
+  frame.onload = () => {
+    doc = frame.contentDocument;
+    // 注入编辑 CSS
+    let st = doc.createElement('style'); st.id='__ds_editor_css__';
+    st.textContent = EDITOR_CSS; doc.head.appendChild(st);
+    // 强制第一页激活
+    const s = slides();
+    s.forEach((el,j)=> el.classList.toggle('active', j===0));
+    total = s.length; cur = 0;
+    pageInfo.textContent = total ? '1 / '+total : '0 / 0';
+    fileName = name || 'presentation.html';
+    fileInfo.textContent = fileName + ' · ' + total + ' 页 · ' + (html.length/1024/1024).toFixed(2) + ' MB';
+    emptyTip.style.display = 'none';
+    statusEl.textContent = '已打开 ' + (name||'') + '，共 ' + total + ' 页。点击元素开始编辑。';
+    undoStack.length = redoStack.length = 0; updateUndoUI();
+    applyZoom();
+    bindDocEvents();
+    watchMutations();
+    buildThumbs();
+  };
+}
+
+/* ================= 视图缩放 ================= */
+function applyZoom(){
+  scale = zoom.value/100; zoomVal.textContent = zoom.value+'%';
+  const w = Math.round(1280*scale), h = Math.round(720*scale);
+  stage.style.width = w+'px'; stage.style.height = h+'px';
+  frame.style.width = '1280px'; frame.style.height = '720px';
+  frame.style.transform = 'scale('+scale+')';
+}
+zoom.addEventListener('input', applyZoom);
+window.addEventListener('resize', ()=>{
+  // 让舞台水平居中
+  const w = stage.offsetWidth;
+  stage.style.marginLeft = Math.max(0,(stageWrap.clientWidth-w)/2)+'px';
+});
+
+/* ================= 选中与工具栏（支持多选） ================= */
+let multi = [];   // 多选集合（含主选 sel）
+function isEligible(el){
+  if(!el || el===doc.body || el===doc.documentElement) return false;
+  if(el.classList){
+    if(el.classList.contains('slide')||el.classList.contains('deck')) return false;
+    if(el.classList.contains('nav-hint')||el.classList.contains('page-indicator')) return false;
+  }
+  return true;
+}
+function applySelVisual(){
+  if(!doc) return;
+  // 移除所有旧手柄
+  doc.querySelectorAll('.ds-handle').forEach(h=>h.remove());
+  if(sel){
+    sel.setAttribute('data-ds-sel','');
+    // 为主选中元素添加 8 个缩放手柄
+    if(!sel.querySelector('.ds-handle')){
+      const dirs = ['nw','n','ne','e','se','s','sw','w'];
+      dirs.forEach(dir=>{
+        const h = doc.createElement('div');
+        h.className = 'ds-handle ' + dir;
+        h.setAttribute('data-ds-handle', dir);
+        sel.appendChild(h);
+      });
+    }
+  }
+  multi.forEach(m=>{ if(m!==sel) m.setAttribute('data-ds-sel2',''); });
+  doc.querySelectorAll('[data-ds-sel2]').forEach(o=>{ if(!multi.includes(o)) o.removeAttribute('data-ds-sel2'); });
+}
+function clearSel(){
+  if(sel){ sel.removeAttribute('data-ds-sel'); sel=null; }
+  multi = [];
+  if(doc){
+    doc.querySelectorAll('[data-ds-sel2]').forEach(n=>n.removeAttribute('data-ds-sel2'));
+    doc.querySelectorAll('.ds-handle').forEach(h=>h.remove());
+  }
+  fmtBar.style.display='none';
+}
+function selectEl(el, additive){
+  if(!additive){
+    clearSel();
+    multi = [el];
+  } else {
+    const i = multi.indexOf(el);
+    if(i>=0){ multi.splice(i,1); if(sel===el) sel = multi[0]||null; }
+    else multi.push(el);
+    if(!multi.length){ clearSel(); return; }
+  }
+  nudged = false;
+  sel = el;
+  applySelVisual();
+  refreshFmtBar();
+  fmtBar.style.display='flex';
+}
+function refreshFmtBar(){
+  if(!sel) return;
+  const cs = doc.defaultView.getComputedStyle(sel);
+  const fs = parseFloat(cs.fontSize);
+  if(Number.isFinite(fs)) fsInput.value = Math.round(fs*10)/10;
+  const fam = (cs.fontFamily||'').split(',')[0].replace(/["']/g,'').trim();
+  if(fam) fFont.value = fam;
+  btnBold.classList.toggle('on', parseInt(cs.fontWeight)>=600 || cs.fontWeight==='bold');
+  btnItalic.classList.toggle('on', cs.fontStyle==='italic');
+  btnUnderline.classList.toggle('on', (cs.textDecorationLine||'').indexOf('underline')>=0);
+  const ta = cs.textAlign||'left';
+  btnAlignL.classList.toggle('on', ta==='left'||ta==='start');
+  btnAlignC.classList.toggle('on', ta==='center');
+  btnAlignR.classList.toggle('on', ta==='right'||ta==='end');
+}
+function isEditableTarget(el){
+  if(!el || el===doc.body || el===doc.documentElement) return false;
+  if(el.classList){
+    if(el.classList.contains('slide') || el.classList.contains('deck')) return false;
+    if(el.classList.contains('ds-handle')) return false;   // 缩放手柄自身不可选
+  }
+  if(el.id==='pg') return false;
+  return true;
+}
+
+/* ================= 拖动 ================= */
+let drag = null;
+let resize = null;   // 缩放状态 {el, dir, sx, sy, startRect, startLeft, startTop}
+let nudged = false;   // 方向键微调撤销标记（一次会话只入栈一次）
+function bindDocEvents(){
+  if(!doc) return;
+  const d = doc;
+
+  // —— 点击选中 / 双击编辑 / 空白取消 ——
+  d.addEventListener('mousedown', e=>{
+    if(mode!=='edit') return;
+    const t = e.target;
+    // 命中缩放手柄 → 进入缩放模式（不触发拖动/选中）
+    const handle = t && t.getAttribute && t.getAttribute('data-ds-handle');
+    if(handle){
+      const el = t.parentElement;
+      if(!el || el!==sel) return;   // 只对主选中元素缩放
+      const r = el.getBoundingClientRect();
+      snapshot();   // 缩放前入栈（撤销可回到缩放前）
+      resize = {
+        el, dir: handle,
+        sx: e.clientX, sy: e.clientY,
+        startLeft: el.style.left, startTop: el.style.top,
+        startRect: { w: r.width, h: r.height },
+        startCS: d.defaultView.getComputedStyle(el)
+      };
+      d.body.style.userSelect='none';
+      e.preventDefault(); e.stopPropagation();
+      statusEl.textContent = '缩放中：拖动手柄调整大小（Shift=等比）';
+      return;
+    }
+    if(t.closest && t.closest('.nav-hint')) return;
+    if(!isEditableTarget(t)){ clearSel(); return; }
+    // 文字编辑中：在编辑元素内点击只放光标，不触发拖动
+    if(editing && t.closest && t.closest('[contenteditable="true"]')){ drag = null; return; }
+    // 记录候选拖动
+    drag = { el:t, sx:e.clientX, sy:e.clientY, moved:false, startLeft:0, startTop:0 };
+  }, true);
+
+  d.addEventListener('mousemove', e=>{
+    // —— 缩放模式 ——
+    if(resize && mode==='edit'){
+      const {el, dir, sx, sy, startRect, startLeft, startTop, startCS} = resize;
+      let dx = (e.clientX - sx)/scale, dy = (e.clientY - sy)/scale;
+      // 反方向手柄：向左侧/上侧拖 → 负增量
+      if(dir.includes('w')) dx = -dx;
+      if(dir.includes('n')) dy = -dy;
+      let w = startRect.w + dx;
+      let h = startRect.h + dy;
+      // 等比缩放（Shift 键）：按主变化方向
+      if(e.shiftKey){
+        const ratio = startRect.w / Math.max(1, startRect.h);
+        if(Math.abs(dx) >= Math.abs(dy)) h = w / ratio;
+        else w = h * ratio;
+      }
+      // 最小尺寸限制
+      w = Math.max(16, w); h = Math.max(12, h);
+      // 应用宽度/高度（绝对定位元素直接改 style）
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+      // 角手柄：保持对角锚点不动（补位移）
+      if(dir.includes('w')){
+        el.style.left = (parseFloat(startLeft) - (w - startRect.w)) + 'px';
+      }
+      if(dir.includes('n')){
+        el.style.top = (parseFloat(startTop) - (h - startRect.h)) + 'px';
+      }
+      // 行内元素或需要 display 的情况：确保可设尺寸
+      const disp = startCS.display;
+      if(disp === 'inline' || disp === 'inline-block'){
+        el.style.display = 'inline-block';
+      }
+      statusEl.textContent = `缩放：${Math.round(w)} × ${Math.round(h)} px`;
+      return;
+    }
+    if(!drag || mode!=='edit') return;
+    const dx = e.clientX-drag.sx, dy = e.clientY-drag.sy;
+    if(!drag.moved && Math.hypot(dx,dy) < 4) return;
+    if(!drag.moved){
+      // 开始拖动：把元素转为自由定位；若在多选集合中则整体移动
+      drag.moved = true;
+      const el = drag.el;
+      snapshot();   // 拖动前入栈（撤销可回到拖动前位置）
+      if(sel !== el){ clearSel(); selectEl(el); }
+      const group = (multi.length>1 && multi.includes(el)) ? multi.slice() : [el];
+      drag.starts = group.map(m=>{
+        const cs = d.defaultView.getComputedStyle(m);
+        const r = m.getBoundingClientRect();
+        if(cs.position !== 'absolute'){
+          m.style.position = 'absolute';
+          m.style.left = r.left + 'px';
+          m.style.top  = r.top + 'px';
+          m.style.margin = '0';
+          if(cs.width !== 'auto') m.style.width = r.width + 'px';
+        }
+        return {el:m, left: parseFloat(m.style.left)||r.left, top: parseFloat(m.style.top)||r.top};
+      });
+      // 拖动中禁止文本选择
+      d.body.style.userSelect='none';
+      statusEl.textContent = '拖动中：' + group.length + ' 个元素';
+    }
+    const dx2 = dx/scale, dy2 = dy/scale;
+    drag.starts.forEach(s=>{ s.el.style.left = (s.left + dx2)+'px'; s.el.style.top = (s.top + dy2)+'px'; });
+  }, true);
+
+  d.addEventListener('mouseup', e=>{
+    if(resize){
+      statusEl.textContent='已调整大小（撤销可恢复）';
+      resize = null;
+      d.body.style.userSelect='';
+      refreshFmtBar();
+      return;
+    }
+    if(drag){
+      if(drag.moved){ statusEl.textContent='已移动元素（撤销可恢复）'; }
+      else if(mode==='edit'){ selectEl(drag.el, e.ctrlKey||e.metaKey); }   // 单击=选中；Ctrl+单击=增减多选
+    }
+    drag = null;
+    d.body.style.userSelect='';
+  }, true);
+
+  // 双击 → 文字编辑
+  d.addEventListener('dblclick', e=>{
+    if(mode!=='edit') return;
+    const t = e.target; if(!isEditableTarget(t)) return;
+    selectEl(t);
+    snapshot();   // 编辑前入栈（撤销可回到编辑前文字）
+    editing = true;
+    t.setAttribute('contenteditable','true');
+    t.focus();
+    // 全选内部文本
+    const r = d.createRange(); r.selectNodeContents(t);
+    const s = d.getSelection(); s.removeAllRanges(); s.addRange(r);
+    statusEl.textContent = '编辑文字中…完成点击其他位置退出';
+  }, true);
+
+  // 文字编辑结束（失焦；focusout 会冒泡）
+  d.addEventListener('focusout', e=>{
+    if(editing && e.target && e.target.getAttribute && e.target.getAttribute('contenteditable')==='true'){
+      // 点格式栏（如颜色选择器会短暂夺焦）时保留编辑态与文字选区
+      if(document.activeElement && fmtBar.contains(document.activeElement)) return;
+      e.target.removeAttribute('contenteditable');
+      editing = false;
+      statusEl.textContent = '文字已更新';
+    }
+  }, true);
+
+  // 键盘：翻页 / 微调 / 删除
+  d.addEventListener('keydown', e=>{
+    if(e.target && e.target.getAttribute && e.target.getAttribute('contenteditable')==='true') return;
+    if(mode!=='edit'){
+      if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ') showSlide(cur+1);
+      if(e.key==='ArrowLeft'||e.key==='PageUp') showSlide(cur-1);
+      return;
+    }
+    if(e.key==='ArrowRight' && !sel){ showSlide(cur+1); return; }
+    if(e.key==='ArrowLeft'  && !sel){ showSlide(cur-1); return; }
+
+    // Ctrl+A：全选当前页所有内容元素（整体移动用）
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='a'){
+      e.preventDefault();
+      const s = slides()[cur]; if(!s) return;
+      const els = [...s.children].filter(isEligible);
+      if(!els.length) return;
+      multi = els; sel = els[0]; nudged = false;
+      applySelVisual(); fmtBar.style.display='flex'; refreshFmtBar();
+      statusEl.textContent='已全选 '+els.length+' 个元素——拖动任意一个整体移动，方向键微调，Ctrl+单击增减';
+      return;
+    }
+    if(e.key==='Escape'){ clearSel(); return; }
+    if(!sel) return;
+    const step = e.shiftKey ? 10 : 1;
+    const group = (multi.length>1 && multi.includes(sel)) ? multi : [sel];
+    if(e.key==='Delete'||e.key==='Backspace'){
+      e.preventDefault(); snapshot();
+      group.forEach(m=>m.remove()); clearSel();
+      statusEl.textContent='已删除 '+group.length+' 个元素';
+      return;
+    }
+    const dir = {ArrowUp:[0,-step], ArrowDown:[0,step], ArrowLeft:[-step,0], ArrowRight:[step,0]}[e.key];
+    if(!dir) return;
+    if(!nudged){ snapshot(); nudged = true; }   // 方向键微调：一次撤销步进覆盖整个微调会话
+    e.preventDefault();
+    group.forEach(m=>{
+      const cs2 = d.defaultView.getComputedStyle(m);
+      if(cs2.position!=='absolute'){
+        const r2 = m.getBoundingClientRect();
+        m.style.position='absolute'; m.style.left=r2.left+'px'; m.style.top=r2.top+'px'; m.style.margin='0';
+      }
+      m.style.left = ((parseFloat(m.style.left)||0)+dir[0])+'px';
+      m.style.top  = ((parseFloat(m.style.top)||0)+dir[1])+'px';
+    });
+  }, true);
+
+  // Ctrl+Z / Ctrl+Y（编辑态下由系统处理文字撤销，非编辑态走快照撤销）
+  d.addEventListener('keydown', e=>{
+    // Ctrl+S 保存（即使正在编辑文字也生效）
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){
+      e.preventDefault();
+      if(window.parent && window.parent.__save) window.parent.__save();
+      return;
+    }
+    if(editing) return;   // 文字编辑中交给浏览器原生撤销
+    if(e.ctrlKey||e.metaKey){
+      const k = e.key.toLowerCase();
+      if(k==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
+      if(k==='y' || (k==='z'&&e.shiftKey)){ e.preventDefault(); redo(); }
+    }
+  });
+
+  // 点击图片位/视频位 → 插入图片/视频（base64 内嵌，保持自包含）
+  d.addEventListener('click', e=>{
+    const slot = e.target.closest && e.target.closest('.ds-slot');
+    if(!slot) return;
+    const kind = slot.getAttribute('data-ds-slot') || 'image';
+    const input = doc.createElement('input');
+    input.type = 'file'; input.accept = kind==='video' ? 'video/*' : 'image/*';
+    input.addEventListener('change', ()=>{
+      const f = input.files && input.files[0]; if(!f) return;
+      if(kind==='video' && f.size > 15*1024*1024){
+        statusEl.textContent='视频过大（>15MB），建议先压缩再插入'; return;
+      }
+      const rd = new FileReader();
+      rd.onload = ()=>{
+        snapshot();
+        slot.innerHTML = '';
+        if(kind==='video'){
+          const v = doc.createElement('video');
+          v.src = rd.result; v.controls = true; v.muted = true;
+          v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#0f172a;border-radius:6px';
+          slot.appendChild(v);
+        } else {
+          const im = doc.createElement('img');
+          im.src = rd.result;
+          im.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:6px';
+          slot.appendChild(im);
+        }
+        slot.classList.remove('ds-slot');
+        slot.removeAttribute('data-ds-slot');
+        statusEl.textContent = '已插入'+(kind==='video'?'视频':'图片')+'（内嵌于文件，导出不丢）';
+      };
+      rd.readAsDataURL(f);
+    });
+    input.click();
+  }, true);
+}
+
+/* ================= 页面缩略图面板（点击跳转 · 拖动排序） ================= */
+function buildThumbs(){
+  if(!doc) return;
+  let panel = doc.getElementById('__thumbPanel__');
+  if(!panel){
+    panel = doc.createElement('div');
+    panel.id = '__thumbPanel__';
+    panel.innerHTML = '<div class="tp-head"><span>📑 页面（拖动排序）</span>' +
+      '<span><button class="tp-up" title="当前页前移">▲</button>' +
+      '<button class="tp-down" title="当前页后移">▼</button>' +
+      '<button class="tp-close" title="关闭">✕</button></span></div><div class="tp-list"></div>';
+    panel.style.display = 'none';   // 默认收起，点「☰ 页面」展开
+    doc.body.appendChild(panel);
+    panel.querySelector('.tp-close').addEventListener('click', ()=>{ panel.style.display='none'; });
+    panel.querySelector('.tp-up').addEventListener('click', ()=>{
+      if(cur>0) window.__moveSlide(cur, cur-1);
+    });
+    panel.querySelector('.tp-down').addEventListener('click', ()=>{
+      if(cur<slides().length-1) window.__moveSlide(cur, cur+1);
+    });
+  }
+  const list = panel.querySelector('.tp-list');
+  list.innerHTML = '';
+  doc.querySelectorAll('.deck > .slide').forEach((s, i)=>{
+    const w = doc.createElement('div');
+    w.className = 'tp-item' + (i===cur ? ' on' : '');
+    w.draggable = true;
+    const clone = s.cloneNode(true);
+    clone.classList.remove('active');
+    clone.style.display = 'block';
+    const scaleBox = doc.createElement('div');
+    scaleBox.className = 'tp-scale';
+    scaleBox.appendChild(clone);
+    const num = doc.createElement('div');
+    num.className = 'tp-num'; num.textContent = String(i+1);
+    w.appendChild(scaleBox); w.appendChild(num);
+    w.addEventListener('click', ()=>{ window.__goto(i); });
+    w.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', String(i)); w.classList.add('dragging'); });
+    w.addEventListener('dragend', ()=>{ w.classList.remove('dragging'); });
+    w.addEventListener('dragover', e=>{ e.preventDefault(); list.querySelectorAll('.tp-item').forEach(x=>x.classList.remove('over')); w.classList.add('over'); });
+    w.addEventListener('drop', e=>{
+      e.preventDefault();
+      const from = parseInt(e.dataTransfer.getData('text/plain')||'-1', 10);
+      if(from<0 || from===i) return;
+      window.__moveSlide(from, i);
+    });
+    list.appendChild(w);
+  });
+}
+function refreshThumbs(){ if(doc && doc.getElementById('__thumbPanel__')) buildThumbs(); }
+window.__goto = i => showSlide(i);
+window.__moveSlide = (from, to) => {
+  const s = slides();
+  if(from<0||to<0||from>=s.length||to>=s.length||from===to) return;
+  snapshot();
+  const el = s[from], t = s[to];
+  if(from < to) t.insertAdjacentElement('afterend', el);
+  else t.insertAdjacentElement('beforebegin', el);
+  showSlide(to);
+  refreshThumbs();
+  statusEl.textContent='已把第 '+(from+1)+' 页移到第 '+(to+1)+' 页（撤销可恢复）';
+};
+btnThumbs.addEventListener('click', ()=>{
+  if(!doc){ toast('请先打开文件'); return; }
+  const p = doc.getElementById('__thumbPanel__');
+  if(!p){ buildThumbs(); return; }
+  p.style.display = (p.style.display==='none') ? 'flex' : 'none';
+});
+
+/* ================= 格式栏动作（PPT 常用功能） ================= */
+let savedRange = null;
+function elStyle(){ return doc.defaultView.getComputedStyle(sel); }
+function saveSelRange(){ if(editing && doc){ const s = doc.getSelection(); if(s && s.rangeCount) savedRange = s.getRangeAt(0); } }
+function restoreSelRange(){ if(editing && savedRange && doc){ const s = doc.getSelection(); s.removeAllRanges(); s.addRange(savedRange); } }
+function applyFontSize(px){ if(!sel) return; snapshot(); sel.style.fontSize = Math.max(4, Math.round(px*10)/10)+'px'; refreshFmtBar(); }
+
+// 格式栏 mousedown：按钮 preventDefault 保持 iframe 焦点（不丢文字选区）；所有控件先存选区
+fmtBar.addEventListener('mousedown', e=>{
+  if(e.target.closest && e.target.closest('button')) e.preventDefault();
+  saveSelRange();
+});
+
+fsPlus.addEventListener('click', ()=>{ if(!sel) return; applyFontSize((parseFloat(elStyle().fontSize)||16)*1.1); });
+fsMinus.addEventListener('click', ()=>{ if(!sel) return; applyFontSize((parseFloat(elStyle().fontSize)||16)/1.1); });
+fsInput.addEventListener('change', ()=>{ if(!sel) return; const v=parseFloat(fsInput.value); if(Number.isFinite(v)&&v>0) applyFontSize(v); else refreshFmtBar(); });
+
+fFont.addEventListener('change', ()=>{
+  if(!sel) return;
+  if(editing){ restoreSelRange(); doc.execCommand('fontName', false, fFont.value); }
+  else { snapshot(); sel.style.fontFamily = fFont.value; refreshFmtBar(); }
+});
+
+// 文字样式：编辑态对选中文字，非编辑态对整元素
+function toggleTextStyle(prop, onVal, offVal, cmd){
+  if(!sel) return;
+  if(editing){ restoreSelRange(); doc.execCommand(cmd, false, null); return; }
+  snapshot();
+  const cs = elStyle();
+  const isOn = prop==='fontWeight' ? (parseInt(cs.fontWeight)>=600||cs.fontWeight==='bold')
+            : prop==='fontStyle'  ? cs.fontStyle==='italic'
+            : (cs.textDecorationLine||'').indexOf('underline')>=0;
+  sel.style[prop] = isOn ? offVal : onVal;
+  refreshFmtBar();
+}
+btnBold.addEventListener('click', ()=> toggleTextStyle('fontWeight','700','400','bold'));
+btnItalic.addEventListener('click', ()=> toggleTextStyle('fontStyle','italic','normal','italic'));
+btnUnderline.addEventListener('click', ()=> toggleTextStyle('textDecoration','underline','none','underline'));
+
+// 颜色 / 高亮 / 清除格式
+function applyColor(prop, cmd, val, clearFlag){
+  if(!sel) return;
+  if(editing){ restoreSelRange(); doc.execCommand(cmd, false, val||null); return; }
+  snapshot();
+  if(clearFlag) sel.style.removeProperty(prop);
+  else sel.style[prop] = val;
+  refreshFmtBar();
+}
+fColor.addEventListener('input', ()=> applyColor('color','foreColor', fColor.value));
+fHilite.addEventListener('input', ()=> applyColor('backgroundColor','hiliteColor', fHilite.value));
+btnClrFmt.addEventListener('click', ()=>{
+  if(!sel) return;
+  if(editing){ restoreSelRange(); doc.execCommand('removeFormat', false, null); }
+  else { snapshot(); sel.style.color=''; sel.style.backgroundColor=''; refreshFmtBar(); }
+});
+
+// 对齐
+function setAlign(a, cmd){
+  if(!sel) return;
+  if(editing){ restoreSelRange(); doc.execCommand(cmd, false, null); return; }
+  snapshot();
+  sel.style.textAlign = sel.style.textAlign===a ? '' : a;
+  refreshFmtBar();
+}
+btnAlignL.addEventListener('click', ()=> setAlign('left','justifyLeft'));
+btnAlignC.addEventListener('click', ()=> setAlign('center','justifyCenter'));
+btnAlignR.addEventListener('click', ()=> setAlign('right','justifyRight'));
+
+// 上标/下标/项目符号/编号（编辑文字时对选中文字生效）
+btnSup.addEventListener('click', ()=>{ if(!editing||!sel) return; restoreSelRange(); doc.execCommand('superscript', false, null); });
+btnSub.addEventListener('click', ()=>{ if(!editing||!sel) return; restoreSelRange(); doc.execCommand('subscript', false, null); });
+btnBullet.addEventListener('click', ()=>{ if(!editing||!sel) return; restoreSelRange(); doc.execCommand('insertUnorderedList', false, null); });
+btnNumList.addEventListener('click', ()=>{ if(!editing||!sel) return; restoreSelRange(); doc.execCommand('insertOrderedList', false, null); });
+
+// 行距
+fLineH.addEventListener('change', ()=>{ if(!sel) return; snapshot(); sel.style.lineHeight = fLineH.value; refreshFmtBar(); });
+
+// 图层顺序（置顶/上移一层/下移一层/置底）
+function layer(fn){
+  if(!sel || !sel.parentNode) return;
+  snapshot(); fn(sel); refreshFmtBar();
+}
+btnFront.addEventListener('click', ()=> layer(el=> el.parentNode.appendChild(el)));
+btnBack.addEventListener('click',  ()=> layer(el=> el.parentNode.insertBefore(el, el.parentNode.firstChild)));
+btnUp.addEventListener('click',    ()=> layer(el=>{ const n=el.nextSibling; if(n) el.parentNode.insertBefore(el, n.nextSibling); }));
+btnDown.addEventListener('click',  ()=> layer(el=>{ const p=el.previousSibling; if(p) el.parentNode.insertBefore(el, p); }));
+
+// 复制元素
+btnDup.addEventListener('click', ()=>{
+  if(!sel) return; snapshot();
+  const c = sel.cloneNode(true);
+  sel.parentNode.insertBefore(c, sel.nextSibling);
+  if(elStyle().position==='absolute'){
+    const L = parseFloat(c.style.left)||0, T = parseFloat(c.style.top)||0;
+    c.style.left = (L+24)+'px'; c.style.top = (T+24)+'px';
+  }
+  selectEl(c);
+  statusEl.textContent='已复制元素（可拖动到目标位置）';
+});
+
+// 删除元素
+btnDel.addEventListener('click', ()=>{ if(!sel) return; snapshot(); sel.remove(); clearSel(); statusEl.textContent='已删除元素'; });
+
+/* ================= 整页操作：新增页 / 删除页 ================= */
+btnAddPage.addEventListener('click', ()=>{
+  const s = slides(); if(!s.length){ toast('请先打开文件'); return; }
+  snapshot();
+  const idx = cur, t = s.length;
+  const np = doc.createElement('section');
+  np.className = 'slide bg-light';
+  np.innerHTML = '<div class="section-tag">新页</div><h2>双击修改标题</h2><div class="divider"></div>' +
+    '<div class="card" style="margin-top:16px"><div class="body">双击编辑内容…</div></div>' +
+    '<div class="page-indicator">'+(idx+1)+' / '+(t+1)+'</div>';
+  s[idx].insertAdjacentElement('afterend', np);
+  showSlide(idx+1);
+  refreshThumbs();
+  statusEl.textContent='已新增空白页（共 '+slides().length+' 页）';
+});
+btnDelPage.addEventListener('click', ()=>{
+  const s = slides(); if(!s.length) return;
+  if(s.length<=1){ statusEl.textContent='至少保留一页'; return; }
+  if(!confirm('确定删除第 '+(cur+1)+' 页？此操作可撤销。')) return;
+  snapshot();
+  const t = s.length;
+  s[cur].remove();
+  showSlide(Math.min(cur, t-2));
+  refreshThumbs();
+  statusEl.textContent='已删除一页（共 '+slides().length+' 页）';
+});
+
+/* ================= 新建文本框 / 图片位 / 视频位 ================= */
+function currentSlide(){ const s = slides(); return s[cur] || null; }
+function addBox(html, w, h, cls){
+  const s = currentSlide(); if(!s){ toast('请先打开文件'); return null; }
+  snapshot();
+  const el = doc.createElement('div');
+  el.className = cls || '';
+  el.style.position = 'absolute';
+  el.style.left = Math.round((1280 - w)/2) + 'px';
+  el.style.top  = Math.round((720 - h)/2) + 'px';
+  el.style.width = w + 'px';
+  el.style.minHeight = h + 'px';
+  if(cls === 'ds-slot'){
+    // 占位框样式用内联属性，导出后依然可见（不依赖编辑器注入的 CSS）
+    el.style.border = '2px dashed #2563eb';
+    el.style.background = 'rgba(37,99,235,.08)';
+    el.style.borderRadius = '8px';
+    el.style.display = 'flex';
+    el.style.alignItems = 'center';
+    el.style.justifyContent = 'center';
+    el.style.color = '#2563eb';
+    el.style.textAlign = 'center';
+    el.style.lineHeight = '1.6';
+  }
+  el.innerHTML = html;
+  s.appendChild(el);
+  return el;
+}
+btnAddText.addEventListener('click', ()=>{
+  const el = addBox('双击修改文字', 260, 64, 'ds-newbox');
+  if(!el) return;
+  selectEl(el);
+  el.setAttribute('contenteditable','true'); el.focus(); editing = true;
+  const r = doc.createRange(); r.selectNodeContents(el);
+  const s2 = doc.getSelection(); s2.removeAllRanges(); s2.addRange(r);
+  statusEl.textContent = '新文本框已创建（页面中央）——直接输入文字，点击其他位置结束';
+});
+btnAddImg.addEventListener('click', ()=>{
+  const el = addBox('<span>＋ 图片位</span><small>点击此处插入图片</small>', 340, 200, 'ds-slot');
+  if(!el) return;
+  el.setAttribute('data-ds-slot','image');
+  selectEl(el);
+  statusEl.textContent = '图片位已添加——可拖动调整位置，点击占位框插入图片';
+});
+btnAddVideo.addEventListener('click', ()=>{
+  const el = addBox('<span>＋ 视频位</span><small>点击此处插入视频</small>', 360, 220, 'ds-slot');
+  if(!el) return;
+  el.setAttribute('data-ds-slot','video');
+  selectEl(el);
+  statusEl.textContent = '视频位已添加——可拖动调整位置，点击占位框插入视频（建议≤15MB）';
+});
+
+/* ================= 翻页 / 模式 ================= */
+btnPrev.addEventListener('click', ()=> showSlide(cur-1));
+btnNext.addEventListener('click', ()=> showSlide(cur+1));
+btnUndo.addEventListener('click', undo);
+btnRedo.addEventListener('click', redo);
+modeEdit.addEventListener('click', ()=>{ mode='edit'; modeEdit.classList.add('on'); modePlay.classList.remove('on'); clearSel(); statusEl.textContent='编辑模式'; });
+modePlay.addEventListener('click', ()=>{ mode='play'; modePlay.classList.add('on'); modeEdit.classList.remove('on'); clearSel(); statusEl.textContent='演示模式：← → 翻页（Esc 可全屏）'; });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && document.fullscreenElement) document.exitFullscreen();
+});
+
+/* ================= 打印 ================= */
+btnPrint.addEventListener('click', ()=>{
+  if(!doc){ toast('请先打开文件'); return; }
+  // 全页激活态由打印 CSS 处理（@page 1280x720 + page-break）
+  statusEl.textContent='正在调起打印（目标选择"另存为PDF"即可导出 PDF）…';
+  setTimeout(()=>{ try{ frame.contentWindow.print(); }catch(err){ toast('打印失败：'+err.message); } }, 300);
+});
+
+/* ================= 导出 ================= */
+function buildExport(){
+  if(!doc) return null;
+  const clone = doc.documentElement.cloneNode(true);   // <html> 元素
+  // 清理编辑痕迹
+  clone.querySelectorAll('#__ds_editor_css__').forEach(n=>n.remove());
+  clone.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable'));
+  clone.querySelectorAll('[data-ds-sel]').forEach(n=>n.removeAttribute('data-ds-sel'));
+  clone.querySelectorAll('[data-ds-sel2]').forEach(n=>n.removeAttribute('data-ds-sel2'));
+  clone.querySelectorAll('.ds-handle').forEach(n=>n.remove());   // 缩放手柄不进导出
+  clone.querySelectorAll('#__thumbPanel__').forEach(n=>n.remove());   // 缩略图面板不进导出
+  // 文本框的编辑虚线框只留在编辑期，导出时去掉
+  clone.querySelectorAll('.ds-newbox').forEach(n=>n.classList.remove('ds-newbox'));
+  // 复位激活页为第一页（避免导出后先闪出编辑时的页再跳回）
+  const slides = clone.querySelectorAll('.slide');
+  slides.forEach((s,i)=> s.classList.toggle('active', i===0));
+  // 清理拖动/编辑期间可能残留的 user-select 内联样式
+  clone.querySelectorAll('[style*="user-select"]').forEach(n=>{
+    const s = n.getAttribute('style');
+    if(s) n.setAttribute('style', s.replace(/user-select:[^;]+;?/gi, ''));
+  });
+  const head = clone.querySelector('head'), body = clone.querySelector('body');
+  // 恢复打印/演示用翻页脚本（键盘 + 页码）
+  if(body){
+    const navScript = doc.createElement('script');
+    navScript.textContent = `let __c=0,__s=[...document.querySelectorAll('.slide')];
+function __show(i){i=Math.max(0,Math.min(__s.length-1,i));__s[__c].classList.remove('active');__c=i;__s[__c].classList.add('active');var p=document.querySelector('#pg');if(p)p.textContent=(__c+1)+' / '+__s.length;window.scrollTo(0,0)}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')__show(__c+1);if(e.key==='ArrowLeft'||e.key==='PageUp')__show(__c-1);if(e.key==='Home')__show(0);if(e.key==='End')__show(__s.length-1)});
+__show(0);`;
+    body.appendChild(navScript);
+  }
+  // 确保打印 CSS 完整（@page 1280x720 + 逐页分页 + 末页不产生空白尾页）
+  const printCss = `@page{size:1280px 720px;margin:0}@media print{body{padding:0!important;background:#fff}.slide{display:block!important;page-break-after:always;break-after:page}.slide:last-child{page-break-after:auto}.nav-hint{display:none}}`;
+  if(head && !/@page\s*{/i.test(clone.outerHTML)){
+    const st = doc.createElement('style'); st.textContent = printCss;
+    head.appendChild(st);
+  }
+  return '<!doctype html>\n' + clone.outerHTML;
+}
+btnSave.addEventListener('click', async ()=>{
+  const html = buildExport(); if(!html) return;
+  const base = (fileName||'presentation').replace(/\.html?$/i,'');
+  const suggested = base + '_edited.html';
+  // 优先系统保存对话框（可自选位置、覆盖已有文件）
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: suggested,
+        types: [{description: 'HTML 文件', accept: {'text/html': ['.html']}}]
+      });
+      const w = await handle.createWritable();
+      await w.write(html); await w.close();
+      statusEl.textContent = '已保存 ' + suggested + '（自包含单文件，可直接演示/打印）';
+      saveInfo.textContent = '✓ 已保存 ' + suggested;
+      try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}   // 已落盘，清除旧草稿（继续编辑会自动重建）
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;   // 用户取消
+      // 其他错误 → 退回 blob 下载
+    }
+  }
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = suggested;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  statusEl.textContent='已导出 ' + suggested + '（自包含单文件，可直接演示/打印）';
+  saveInfo.textContent = '✓ 已导出 ' + suggested;
+  try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+});
+// 编程式导出钩子（供自动化/调试使用，无副作用）
+window.__getExportHTML = buildExport;
+window.__dsDebug = () => ({undo: undoStack.length, redo: redoStack.length, disabled: btnUndo.disabled});
+window.__save = () => btnSave.click();   // 供 iframe 内 Ctrl+S 调用
+
+/* ================= 草稿自动保存 / 恢复 ================= */
+const DRAFT_KEY = 'pptEditorDraft_v1';
+let saveTimer = null;
+function escapeHtml(s){
+  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function saveDraft(){
+  if(!doc) return;
+  try {
+    const html = buildExport();
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({t: Date.now(), name: fileName, html}));
+    const t = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+    saveInfo.textContent = '✓ 草稿已自动保存 ' + t;
+  } catch(e){ saveInfo.textContent = '⚠ 自动保存失败（浏览器本地存储不可用）'; }
+}
+function scheduleAutoSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraft, 1500);
+}
+function watchMutations(){
+  if(!doc) return;
+  if(window.__dsObserver) try{ window.__dsObserver.disconnect(); }catch(e){}
+  window.__dsObserver = new MutationObserver(muts=>{
+    // 忽略缩略图面板自身的变更（克隆/重建不触发自动保存）
+    const relevant = muts.some(m=>{
+      const t = m.target;
+      return !(t && t.closest && t.closest('#__thumbPanel__'));
+    });
+    if(relevant) scheduleAutoSave();
+  });
+  window.__dsObserver.observe(doc.body, {subtree:true, childList:true, characterData:true, attributes:true});
+}
+function maybeResume(){
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch(e){}
+  if(!draft || !draft.html) return;
+  const when = new Date(draft.t).toLocaleString('zh-CN');
+  const bar = document.createElement('div');
+  bar.id = 'resumeBar';
+  const txt = document.createElement('span');
+  txt.innerHTML = '📂 检测到上次未保存的草稿：<b>' + escapeHtml(draft.name || '未命名') + '</b>（' + when + '）';
+  const b1 = document.createElement('button');
+  b1.className = 'btn primary'; b1.textContent = '恢复编辑';
+  b1.addEventListener('click', ()=>{ bar.remove(); loadHTML(draft.html, draft.name); });
+  const b2 = document.createElement('button');
+  b2.className = 'btn'; b2.textContent = '丢弃草稿';
+  b2.addEventListener('click', ()=>{ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} bar.remove(); saveInfo.textContent=''; });
+  bar.appendChild(txt); bar.appendChild(b1); bar.appendChild(b2);
+  document.body.appendChild(bar);
+}
+// 关闭页面时兜底保存
+window.addEventListener('beforeunload', ()=>{
+  if(doc){
+    try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({t:Date.now(), name:fileName, html:buildExport()})); }catch(e){}
+  }
+});
+// 父页面 Ctrl+S
+document.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); btnSave.click(); }
+});
+
+/* ================= 初始化 ================= */
+applyZoom();
+statusEl.textContent = '点击「打开 HTML」选择课件文件（自包含 .html 最佳）';
+maybeResume();
+})();
+</script>
+</body>
+</html>
