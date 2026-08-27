@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   PPT 可视编辑器 (HTML PPT Visual Editor)
-  版本: v1.3.1  |  日期: 2026-08-27
+  版本: v1.3.2  |  日期: 2026-08-27
   作者: 朱国培 (Zhu Guopei) · 上海交通大学医学院附属第九人民医院 放疗中心
   许可: CC BY-NC-SA 4.0
   用途: 深蓝学术模板 HTML 课件 (1280×720) 的可视化手动微调编辑器
@@ -12,7 +12,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPT 可视编辑器 v1.3.1 · 朱国培 · 上海九院放疗中心</title>
+<title>PPT 可视编辑器 v1.3.2 · 朱国培 · 上海九院放疗中心</title>
 <style>
 /* ============ 编辑器 UI（深蓝学术风） ============ */
 *{margin:0;padding:0;box-sizing:border-box}
@@ -137,7 +137,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 <body>
 
 <header>
-  <div class="brand"><b>PPT 可视编辑器</b><span>v1.3.0 · 2026-08-22 · 深蓝模板 1280×720</span></div>
+  <div class="brand"><b>PPT 可视编辑器</b><span>v1.3.2 · 2026-08-27 · 深蓝模板 1280×720</span></div>
   <button class="btn primary" id="btnOpen">📂 打开 HTML</button>
   <button class="btn primary" id="btnSave" title="保存当前进度（自包含 HTML，可直接演示/打印，也可下次打开继续编辑）">💾 保存</button>
   <button class="btn" id="btnPrint">🖨 打印 / PDF</button>
@@ -230,7 +230,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <span id="status">未打开文件</span>
   <span id="saveInfo"></span>
   <span id="fileInfo"></span>
-  <span id="verInfo">v1.3.0 · © 2026 朱国培 · 上海九院放疗中心</span>
+  <span id="verInfo">v1.3.2 · © 2026 朱国培 · 上海九院放疗中心</span>
 </footer>
 
 <input type="file" id="fileInput" accept=".html,.htm" hidden>
@@ -308,26 +308,25 @@ const EDITOR_CSS = `
   .deck{width:1280px!important;box-shadow:none!important}
   [data-ds-sel]{outline:2px solid #2dd4bf!important;outline-offset:1px;cursor:move}
   [data-ds-sel]:hover{outline-color:#5eead4!important}
-  /* —— 选中元素缩放手柄（8 个方向） —— */
-  [data-ds-sel]::before{
-    content:'';position:absolute;z-index:99998;pointer-events:none;
-    top:0;left:0;width:100%;height:100%;
+  /* —— 缩放手柄覆盖层（独立 fixed 层，不进入元素结构） —— */
+  #__ds_handles__{
+    position:fixed;top:0;left:0;width:0;height:0;
+    z-index:99999;pointer-events:none;display:none;
   }
-  [data-ds-sel] > .ds-handle{
-    position:absolute;z-index:99999;background:#fff;border:1.5px solid #1f4e79;
-    width:9px;height:9px;box-sizing:border-box;pointer-events:auto;display:block;
+  #__ds_handles__ .ds-handle{
+    position:absolute;width:9px;height:9px;background:#fff;
+    border:1.5px solid #1f4e79;box-sizing:border-box;
+    pointer-events:auto;z-index:1;
   }
-  [data-ds-sel] > .ds-handle.nw{top:-6px;left:-6px;cursor:nwse-resize}
-  [data-ds-sel] > .ds-handle.n{top:-6px;left:50%;margin-left:-4.5px;cursor:ns-resize}
-  [data-ds-sel] > .ds-handle.ne{top:-6px;right:-6px;cursor:nesw-resize}
-  [data-ds-sel] > .ds-handle.e{top:50%;right:-6px;margin-top:-4.5px;cursor:ew-resize}
-  [data-ds-sel] > .ds-handle.se{bottom:-6px;right:-6px;cursor:nwse-resize}
-  [data-ds-sel] > .ds-handle.s{bottom:-6px;left:50%;margin-left:-4.5px;cursor:ns-resize}
-  [data-ds-sel] > .ds-handle.sw{bottom:-6px;left:-6px;cursor:nesw-resize}
-  [data-ds-sel] > .ds-handle.w{top:50%;left:-6px;margin-top:-4.5px;cursor:ew-resize}
-  [data-ds-sel]:hover > .ds-handle{border-color:#1a7f8c}
-  /* 编辑文字时隐藏手柄 */
-  [contenteditable="true"] > .ds-handle{display:none!important}
+  #__ds_handles__ .ds-handle.nw{left:-5px;top:-5px;cursor:nwse-resize}
+  #__ds_handles__ .ds-handle.n{left:50%;top:-5px;margin-left:-4.5px;cursor:ns-resize}
+  #__ds_handles__ .ds-handle.ne{right:-5px;top:-5px;cursor:nesw-resize}
+  #__ds_handles__ .ds-handle.e{right:-5px;top:50%;margin-top:-4.5px;cursor:ew-resize}
+  #__ds_handles__ .ds-handle.se{right:-5px;bottom:-5px;cursor:nwse-resize}
+  #__ds_handles__ .ds-handle.s{left:50%;bottom:-5px;margin-left:-4.5px;cursor:ns-resize}
+  #__ds_handles__ .ds-handle.sw{left:-5px;bottom:-5px;cursor:nesw-resize}
+  #__ds_handles__ .ds-handle.w{left:-5px;top:50%;margin-top:-4.5px;cursor:ew-resize}
+  #__ds_handles__ .ds-handle:hover{border-color:#1a7f8c;background:#e6f7ff}
   .ds-newbox{outline:1px dashed #7dd3fc;outline-offset:2px;min-width:120px;padding:6px 10px;border-radius:6px;background:rgba(125,211,252,.06)}
   .ds-slot{outline:2px dashed #2563eb;outline-offset:-2px;background:rgba(37,99,235,.08);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#2563eb;font-size:15px;cursor:pointer;text-align:center;line-height:1.6}
   .ds-slot:hover{background:rgba(37,99,235,.16)}
@@ -418,30 +417,63 @@ function isEligible(el){
 }
 function applySelVisual(){
   if(!doc) return;
-  // 移除所有旧手柄
-  doc.querySelectorAll('.ds-handle').forEach(h=>h.remove());
-  if(sel){
-    sel.setAttribute('data-ds-sel','');
-    // 为主选中元素添加 8 个缩放手柄
-    if(!sel.querySelector('.ds-handle')){
-      const dirs = ['nw','n','ne','e','se','s','sw','w'];
-      dirs.forEach(dir=>{
-        const h = doc.createElement('div');
-        h.className = 'ds-handle ' + dir;
-        h.setAttribute('data-ds-handle', dir);
-        sel.appendChild(h);
-      });
-    }
+  // 确保覆盖层存在
+  let hc = doc.getElementById('__ds_handles__');
+  if(!hc){
+    hc = doc.createElement('div');
+    hc.id = '__ds_handles__';
+    const dirs = ['nw','n','ne','e','se','s','sw','w'];
+    dirs.forEach(dir=>{
+      const h = doc.createElement('div');
+      h.className = 'ds-handle ' + dir;
+      h.setAttribute('data-ds-handle', dir);
+      hc.appendChild(h);
+    });
+    doc.body.appendChild(hc);
   }
+  if(sel) sel.setAttribute('data-ds-sel','');
   multi.forEach(m=>{ if(m!==sel) m.setAttribute('data-ds-sel2',''); });
   doc.querySelectorAll('[data-ds-sel2]').forEach(o=>{ if(!multi.includes(o)) o.removeAttribute('data-ds-sel2'); });
+  // 定位手柄到选中元素（用 getBoundingClientRect，兼容任意定位上下文）
+  positionHandles();
+}
+function positionHandles(){
+  const hc = doc && doc.getElementById('__ds_handles__');
+  if(!hc) return;
+  if(!sel || editing){
+    hc.style.display = 'none';
+    return;
+  }
+  const r = sel.getBoundingClientRect();
+  // 元素完全不可见（display:none 等）→ 隐藏手柄
+  if(r.width === 0 && r.height === 0){
+    hc.style.display = 'none';
+    return;
+  }
+  hc.style.display = 'block';
+  // 覆盖层是 fixed，手柄坐标直接用视口坐标（getBoundingClientRect 返回视口坐标）
+  const handles = hc.children;
+  // 8 个手柄按方向定位
+  const pos = {
+    nw: [0, 0], n: [r.width/2, 0], ne: [r.width, 0],
+    e: [r.width, r.height/2], se: [r.width, r.height],
+    s: [r.width/2, r.height], sw: [0, r.height], w: [0, r.height/2]
+  };
+  const dirs = ['nw','n','ne','e','se','s','sw','w'];
+  for(let i=0;i<dirs.length;i++){
+    const h = handles[i];
+    const [px, py] = pos[dirs[i]];
+    h.style.left = (r.left + px) + 'px';
+    h.style.top  = (r.top + py) + 'px';
+  }
 }
 function clearSel(){
   if(sel){ sel.removeAttribute('data-ds-sel'); sel=null; }
   multi = [];
   if(doc){
     doc.querySelectorAll('[data-ds-sel2]').forEach(n=>n.removeAttribute('data-ds-sel2'));
-    doc.querySelectorAll('.ds-handle').forEach(h=>h.remove());
+    const hc = doc.getElementById('__ds_handles__');
+    if(hc) hc.style.display = 'none';
   }
   fmtBar.style.display='none';
 }
@@ -501,8 +533,8 @@ function bindDocEvents(){
     // 命中缩放手柄 → 进入缩放模式（不触发拖动/选中）
     const handle = t && t.getAttribute && t.getAttribute('data-ds-handle');
     if(handle){
-      const el = t.parentElement;
-      if(!el || el!==sel) return;   // 只对主选中元素缩放
+      if(!sel) return;
+      const el = sel;
       const r = el.getBoundingClientRect();
       snapshot();   // 缩放前入栈（撤销可回到缩放前）
       resize = {
@@ -559,6 +591,7 @@ function bindDocEvents(){
         el.style.display = 'inline-block';
       }
       statusEl.textContent = `缩放：${Math.round(w)} × ${Math.round(h)} px`;
+      positionHandles();   // 缩放中实时更新手柄位置
       return;
     }
     if(!drag || mode!=='edit') return;
@@ -589,6 +622,7 @@ function bindDocEvents(){
     }
     const dx2 = dx/scale, dy2 = dy/scale;
     drag.starts.forEach(s=>{ s.el.style.left = (s.left + dx2)+'px'; s.el.style.top = (s.top + dy2)+'px'; });
+    positionHandles();   // 拖动中实时更新手柄位置
   }, true);
 
   d.addEventListener('mouseup', e=>{
@@ -619,6 +653,7 @@ function bindDocEvents(){
     // 全选内部文本
     const r = d.createRange(); r.selectNodeContents(t);
     const s = d.getSelection(); s.removeAllRanges(); s.addRange(r);
+    positionHandles();   // 编辑态隐藏手柄
     statusEl.textContent = '编辑文字中…完成点击其他位置退出';
   }, true);
 
@@ -629,6 +664,7 @@ function bindDocEvents(){
       if(document.activeElement && fmtBar.contains(document.activeElement)) return;
       e.target.removeAttribute('contenteditable');
       editing = false;
+      positionHandles();   // 退出编辑恢复手柄
       statusEl.textContent = '文字已更新';
     }
   }, true);
@@ -678,6 +714,7 @@ function bindDocEvents(){
       m.style.left = ((parseFloat(m.style.left)||0)+dir[0])+'px';
       m.style.top  = ((parseFloat(m.style.top)||0)+dir[1])+'px';
     });
+    positionHandles();   // 微调后更新手柄位置
   }, true);
 
   // Ctrl+Z / Ctrl+Y（编辑态下由系统处理文字撤销，非编辑态走快照撤销）
@@ -1012,7 +1049,7 @@ function buildExport(){
   clone.querySelectorAll('[contenteditable]').forEach(n=>n.removeAttribute('contenteditable'));
   clone.querySelectorAll('[data-ds-sel]').forEach(n=>n.removeAttribute('data-ds-sel'));
   clone.querySelectorAll('[data-ds-sel2]').forEach(n=>n.removeAttribute('data-ds-sel2'));
-  clone.querySelectorAll('.ds-handle').forEach(n=>n.remove());   // 缩放手柄不进导出
+  clone.querySelectorAll('#__ds_handles__').forEach(n=>n.remove());   // 缩放手柄覆盖层不进导出
   clone.querySelectorAll('#__thumbPanel__').forEach(n=>n.remove());   // 缩略图面板不进导出
   // 文本框的编辑虚线框只留在编辑期，导出时去掉
   clone.querySelectorAll('.ds-newbox').forEach(n=>n.classList.remove('ds-newbox'));
