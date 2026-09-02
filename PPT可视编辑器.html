@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
   PPT 可视编辑器 (HTML PPT Visual Editor)
-  版本: v1.4.0  |  日期: 2026-08-29
+  版本: v1.4.1  |  日期: 2026-09-02
+  修复: .deck/.slide 强制 position:relative + 拖动坐标按 slide/scale 转换（旧版本拖动错位/钉死 bug）
   作者: 朱国培 (Zhu Guopei) · 上海交通大学医学院附属第九人民医院 放疗中心
   许可: CC BY-NC-SA 4.0
   用途: 深蓝学术模板 HTML 课件 (1280×720) 的可视化手动微调编辑器
@@ -13,7 +14,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPT 可视编辑器 v1.4.0 · 朱国培 · 上海九院放疗中心</title>
+<title>PPT 可视编辑器 v1.4.1 · 朱国培 · 上海九院放疗中心</title>
 <style>
 /* ============ 编辑器 UI（深蓝学术风） ============ */
 *{margin:0;padding:0;box-sizing:border-box}
@@ -214,7 +215,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 <body>
 
 <header>
-  <div class="brand"><b>PPT 可视编辑器</b><span>v1.3.2 · 2026-08-27 · 深蓝模板 1280×720</span></div>
+  <div class="brand"><b>PPT 可视编辑器</b><span>v1.4.1 · 2026-09-02 · 深蓝模板 1280×720</span></div>
   <button class="btn primary" id="btnOpen">📂 打开 HTML</button>
   <button class="btn primary" id="btnSave" title="保存当前进度（自包含 HTML，可直接演示/打印，也可下次打开继续编辑）">💾 保存</button>
   <button class="btn" id="btnPrint">🖨 打印 / PDF</button>
@@ -308,7 +309,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <span id="status">未打开文件</span>
   <span id="saveInfo"></span>
   <span id="fileInfo"></span>
-  <span id="verInfo">v1.4.0 · © 2026 朱国培 · 上海九院放疗中心</span>
+  <span id="verInfo">v1.4.1 · © 2026 朱国培 · 上海九院放疗中心</span>
 </footer>
 
 <!-- ============ 导入素材面板（旧课件/PDF/PPTX） ============ -->
@@ -436,8 +437,9 @@ function updateUndoUI(){ btnUndo.disabled=!undoStack.length; btnRedo.disabled=!r
 /* 注入到 iframe 的辅助 CSS：编辑态归一化 + 打印时隐藏编辑痕迹 */
 const EDITOR_CSS = `
   html,body{padding:0!important;margin:0!important;background:#fff!important}
-  .deck{width:1280px!important;box-shadow:none!important}
-  [data-ds-sel]{outline:2px solid #2dd4bf!important;outline-offset:1px;cursor:move}
+    .deck{width:1280px!important;box-shadow:none!important;position:relative!important;overflow:hidden!important}
+    .slide{position:relative!important;overflow:hidden!important}
+    [data-ds-sel]{outline:2px solid #2dd4bf!important;outline-offset:1px;cursor:move}
   [data-ds-sel]:hover{outline-color:#5eead4!important}
   /* —— 缩放手柄覆盖层（独立 fixed 层，不进入元素结构） —— */
   #__ds_handles__{
@@ -729,31 +731,34 @@ function bindDocEvents(){
     const dx = e.clientX-drag.sx, dy = e.clientY-drag.sy;
     if(!drag.moved && Math.hypot(dx,dy) < 4) return;
     if(!drag.moved){
-      // 开始拖动：把元素转为自由定位；若在多选集合中则整体移动
+      // 开始拖动：把元素转为绝对定位（左/上 = 元素相对 .slide 容器坐标）
+      // 修复：r.left 是 getBoundingClientRect 的视口坐标，需扣除 .slide 视口偏移并除以 iframe scale
       drag.moved = true;
       const el = drag.el;
-      snapshot();   // 拖动前入栈（撤销可回到拖动前位置）
+      snapshot();
       if(sel !== el){ clearSel(); selectEl(el); }
       const group = (multi.length>1 && multi.includes(el)) ? multi.slice() : [el];
+      // 找到最近的 positioned 祖先（.slide 或 .deck），用它做坐标参考
+      const slideEl = el.closest('.slide') || el.closest('.deck') || d.body;
+      const sr = slideEl.getBoundingClientRect();
       drag.starts = group.map(m=>{
         const cs = d.defaultView.getComputedStyle(m);
         const r = m.getBoundingClientRect();
         if(cs.position !== 'absolute'){
           m.style.position = 'absolute';
-          m.style.left = r.left + 'px';
-          m.style.top  = r.top + 'px';
+          m.style.left = ((r.left - sr.left) / scale) + 'px';
+          m.style.top  = ((r.top  - sr.top)  / scale) + 'px';
           m.style.margin = '0';
           if(cs.width !== 'auto') m.style.width = r.width + 'px';
         }
-        return {el:m, left: parseFloat(m.style.left)||r.left, top: parseFloat(m.style.top)||r.top};
+        return {el:m, left: parseFloat(m.style.left)||0, top: parseFloat(m.style.top)||0};
       });
-      // 拖动中禁止文本选择
       d.body.style.userSelect='none';
       statusEl.textContent = '拖动中：' + group.length + ' 个元素';
     }
     const dx2 = dx/scale, dy2 = dy/scale;
     drag.starts.forEach(s=>{ s.el.style.left = (s.left + dx2)+'px'; s.el.style.top = (s.top + dy2)+'px'; });
-    positionHandles();   // 拖动中实时更新手柄位置
+    positionHandles();
   }, true);
 
   d.addEventListener('mouseup', e=>{
@@ -1108,10 +1113,10 @@ function addBox(html, w, h, cls){
   const el = doc.createElement('div');
   el.className = cls || '';
   el.style.position = 'absolute';
-  el.style.left = Math.round((1280 - w)/2) + 'px';
-  el.style.top  = Math.round((720 - h)/2) + 'px';
-  el.style.width = w + 'px';
-  el.style.minHeight = h + 'px';
+    el.style.left = Math.round((1280 - w)/2) + 'px';
+    el.style.top  = Math.round((720 - h)/2) + 'px';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
   if(cls === 'ds-slot'){
     // 占位框样式用内联属性，导出后依然可见（不依赖编辑器注入的 CSS）
     el.style.border = '2px dashed #2563eb';
