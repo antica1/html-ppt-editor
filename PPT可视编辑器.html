@@ -1,11 +1,11 @@
 <!doctype html>
 <!--
   PPT 可视编辑器 (HTML PPT Visual Editor)
-  版本: v1.4.0  |  日期: 2026-08-29
+  版本: v1.5.0  |  日期: 2026-09-12
   作者: 朱国培 (Zhu Guopei) · 上海交通大学医学院附属第九人民医院 放疗中心
   许可: CC BY-NC-SA 4.0
   用途: 深蓝学术模板 HTML 课件 (1280×720) 的可视化手动微调编辑器
-  功能: 拖动排版 / 8方向缩放手柄(Shift等比) / 双击改字 / 格式栏(字体字号加粗颜色对齐上下标列表行距图层复制删除) /
+  功能: 拖动排版 / 8方向缩放手柄(Shift等比) / 双击改字 / 格式栏(字体字号加粗颜色对齐上下标列表行距图层复制删除) / 🔓解锁定位(流式→绝对) /
         全选整体移动 / 页面缩略图排序 / 新增删页 / 撤销重做 / 打印PDF / 保存与自动恢复 /
         导入素材面板(旧HTML课件整页导入 / PDF文献框选裁剪 / PPTX无损提取图片 / 图片取色生成CSS变量)
 -->
@@ -13,7 +13,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPT 可视编辑器 v1.4.0 · 朱国培 · 上海九院放疗中心</title>
+<title>PPT 可视编辑器 v1.5.0 · 朱国培 · 上海九院放疗中心</title>
 <style>
 /* ============ 编辑器 UI（深蓝学术风） ============ */
 *{margin:0;padding:0;box-sizing:border-box}
@@ -298,6 +298,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
     <button class="tbtn" id="btnDown" title="下移一层">↓</button>
     <button class="tbtn" id="btnBack" title="置于底层">⇩底</button>
     <button class="tbtn" id="btnDup" title="复制元素">⧉</button>
+    <button class="tbtn" id="btnUnlock" title="解锁定位：将元素从流式布局转为自由定位，可任意拖动/缩放">🔓</button>
     <button class="tbtn danger" id="btnDel" title="删除元素">🗑</button>
   </span>
   <span class="tip">拖动=移动 · 双击=改字 · 编辑文字时选中文字可设格式</span>
@@ -308,7 +309,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <span id="status">未打开文件</span>
   <span id="saveInfo"></span>
   <span id="fileInfo"></span>
-  <span id="verInfo">v1.4.0 · © 2026 朱国培 · 上海九院放疗中心</span>
+  <span id="verInfo">v1.5.0 · © 2026 朱国培 · 上海九院放疗中心</span>
 </footer>
 
 <!-- ============ 导入素材面板（旧课件/PDF/PPTX） ============ -->
@@ -668,12 +669,16 @@ function bindDocEvents(){
       const el = sel;
       const r = el.getBoundingClientRect();
       snapshot();   // 缩放前入栈（撤销可回到缩放前）
+      const cs = d.defaultView.getComputedStyle(el);
+      // 解除 max-height/max-width 约束（CSS Grid 内的图片常被 .figure-sm 等规则锁死）
+      if(parseFloat(cs.maxHeight)<r.height+50){ el.style.maxHeight='none'; }
+      if(parseFloat(cs.maxWidth)<r.width+50){ el.style.maxWidth='none'; }
       resize = {
         el, dir: handle,
         sx: e.clientX, sy: e.clientY,
         startLeft: el.style.left, startTop: el.style.top,
         startRect: { w: r.width, h: r.height },
-        startCS: d.defaultView.getComputedStyle(el)
+        startCS: cs
       };
       d.body.style.userSelect='none';
       e.preventDefault(); e.stopPropagation();
@@ -739,10 +744,16 @@ function bindDocEvents(){
         const cs = d.defaultView.getComputedStyle(m);
         const r = m.getBoundingClientRect();
         if(cs.position !== 'absolute'){
+          // 用 slide 相对坐标（而非视口坐标），避免元素跳偏
+          const _slide = m.closest('.slide');
+          const _sr = _slide ? _slide.getBoundingClientRect() : {left:0,top:0};
           m.style.position = 'absolute';
-          m.style.left = r.left + 'px';
-          m.style.top  = r.top + 'px';
+          m.style.left = (r.left - _sr.left) + 'px';
+          m.style.top  = (r.top - _sr.top) + 'px';
           m.style.margin = '0';
+          // 解除 CSS 尺寸约束，允许后续自由缩放
+          m.style.maxHeight = 'none';
+          m.style.maxWidth = 'none';
           if(cs.width !== 'auto') m.style.width = r.width + 'px';
         }
         return {el:m, left: parseFloat(m.style.left)||r.left, top: parseFloat(m.style.top)||r.top};
@@ -840,7 +851,10 @@ function bindDocEvents(){
       const cs2 = d.defaultView.getComputedStyle(m);
       if(cs2.position!=='absolute'){
         const r2 = m.getBoundingClientRect();
-        m.style.position='absolute'; m.style.left=r2.left+'px'; m.style.top=r2.top+'px'; m.style.margin='0';
+        const _sl2 = m.closest('.slide');
+        const _sr2 = _sl2 ? _sl2.getBoundingClientRect() : {left:0,top:0};
+        m.style.position='absolute'; m.style.left=(r2.left-_sr2.left)+'px'; m.style.top=(r2.top-_sr2.top)+'px'; m.style.margin='0';
+        m.style.maxHeight='none'; m.style.maxWidth='none';
       }
       m.style.left = ((parseFloat(m.style.left)||0)+dir[0])+'px';
       m.style.top  = ((parseFloat(m.style.top)||0)+dir[1])+'px';
@@ -1072,6 +1086,30 @@ btnDup.addEventListener('click', ()=>{
 
 // 删除元素
 btnDel.addEventListener('click', ()=>{ if(!sel) return; snapshot(); sel.remove(); clearSel(); statusEl.textContent='已删除元素'; });
+
+// 解锁定位：将元素从流式布局转为绝对定位，解除尺寸约束
+btnUnlock.addEventListener('click', ()=>{
+  if(!sel) return;
+  const d = doc, el = sel;
+  const cs = d.defaultView.getComputedStyle(el);
+  if(cs.position === 'absolute'){
+    statusEl.textContent='已经是绝对定位，无需解锁'; return;
+  }
+  snapshot();
+  const r = el.getBoundingClientRect();
+  const slide = el.closest('.slide');
+  const sr = slide ? slide.getBoundingClientRect() : {left:0,top:0};
+  el.style.position = 'absolute';
+  el.style.left = (r.left - sr.left) + 'px';
+  el.style.top  = (r.top - sr.top) + 'px';
+  el.style.margin = '0';
+  el.style.width = r.width + 'px';
+  el.style.height = r.height + 'px';
+  el.style.maxHeight = 'none';
+  el.style.maxWidth = 'none';
+  positionHandles();
+  statusEl.textContent='🔓 已解锁定位（' + Math.round(r.width) + '×' + Math.round(r.height) + 'px）—— 现可自由拖动和缩放';
+});
 
 /* ================= 整页操作：新增页 / 删除页 ================= */
 btnAddPage.addEventListener('click', ()=>{
