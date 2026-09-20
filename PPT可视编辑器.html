@@ -1,19 +1,21 @@
 <!doctype html>
 <!--
   PPT 可视编辑器 (HTML PPT Visual Editor)
-  版本: v1.5.0  |  日期: 2026-09-12
+  版本: v1.8.0  |  日期: 2026-09-20
+  新增: ✏️标注工具（箭头/双向箭头/圆圈/椭圆/矩形框线/高亮框，SVG矢量、可拖动缩放、双击加标签）
   作者: 朱国培 (Zhu Guopei) · 上海交通大学医学院附属第九人民医院 放疗中心
   许可: CC BY-NC-SA 4.0
   用途: 深蓝学术模板 HTML 课件 (1280×720) 的可视化手动微调编辑器
   功能: 拖动排版 / 8方向缩放手柄(Shift等比) / 双击改字 / 格式栏(字体字号加粗颜色对齐上下标列表行距图层复制删除) / 🔓解锁定位(流式→绝对) /
         全选整体移动 / 页面缩略图排序 / 新增删页 / 撤销重做 / 打印PDF / 保存与自动恢复 /
-        导入素材面板(旧HTML课件整页导入 / PDF文献框选裁剪 / PPTX无损提取图片 / 图片取色生成CSS变量)
+        导入素材面板(旧HTML课件整页导入 / PDF文献框选裁剪 / PPTX无损提取图片 / 图片取色生成CSS变量) /
+        ✏️标注工具(箭头/双向箭头/圆圈/椭圆/矩形框线/高亮框)
 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPT 可视编辑器 v1.5.0 · 朱国培 · 上海九院放疗中心</title>
+<title>PPT 可视编辑器 v1.8.0 · 朱国培 · 上海九院放疗中心</title>
 <style>
 /* ============ 编辑器 UI（深蓝学术风） ============ */
 *{margin:0;padding:0;box-sizing:border-box}
@@ -103,6 +105,43 @@ input[type=range]{accent-color:#fff;width:90px}
 #fmtBar .cwrap input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 #fmtBar .cwrap input[type=color]::-webkit-color-swatch{border:none;border-radius:3px}
 #fmtBar .tip{color:#8fa3bf;font-size:11px;margin-left:6px}
+/* ---- fmtBar 可拖动 + 侧边吸附 ---- */
+#fmtBar .drag-handle{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:16px;cursor:grab;color:#5eead4;font-size:11px;
+  border-right:1px solid #2c3e5c;padding:0 2px;user-select:none;
+}
+#fmtBar .drag-handle:active{cursor:grabbing}
+#fmtBar .dock-btns{display:inline-flex;gap:2px;margin-left:4px}
+#fmtBar .dock-btns button{
+  appearance:none;border:1px solid #33455f;background:#1e2f4a;color:#94a8c4;
+  width:22px;height:22px;border-radius:4px;cursor:pointer;font-size:10px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+#fmtBar .dock-btns button:hover{background:#2a4064;border-color:#2dd4bf;color:#fff}
+/* 侧边吸附模式 */
+#fmtBar.dock-left{
+  left:0!important;right:auto!important;top:80px!important;bottom:auto!important;
+  transform:none!important;flex-direction:column;max-height:calc(100vh - 100px);
+  overflow-y:auto;overflow-x:hidden;
+}
+#fmtBar.dock-left .fgroup{border-right:none;border-bottom:1px solid #2c3e5c}
+#fmtBar.dock-left .fgroup:last-of-type{border-bottom:none}
+#fmtBar.dock-right{
+  right:8px!important;left:auto!important;top:80px!important;bottom:auto!important;
+  transform:none!important;flex-direction:column;max-height:calc(100vh - 100px);
+  overflow-y:auto;overflow-x:hidden;
+}
+#fmtBar.dock-right .fgroup{border-right:none;border-bottom:1px solid #2c3e5c}
+#fmtBar.dock-right .fgroup:last-of-type{border-bottom:none}
+/* ---- 加框功能 ---- */
+#fmtBar .box-style-row{display:flex;gap:4px;align-items:center}
+#fmtBar .box-preset{
+  appearance:none;border:1px solid #33455f;background:#1e2f4a;color:#e2e8f0;
+  min-width:28px;height:24px;padding:0 4px;border-radius:4px;cursor:pointer;font-size:10px;
+}
+#fmtBar .box-preset:hover{background:#2a4064;border-color:#2dd4bf}
+#fmtBar .box-preset.active{background:#0e7490;border-color:#2dd4bf;color:#fff}
 /* ---- 底部状态条 ---- */
 footer{
   display:flex;align-items:center;gap:16px;padding:6px 14px;
@@ -214,7 +253,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 <body>
 
 <header>
-  <div class="brand"><b>PPT 可视编辑器</b><span>v1.4.0 · 2026-08-29 · 深蓝模板 1280×720</span></div>
+  <div class="brand"><b>PPT 可视编辑器</b><span>v1.8.0 · 2026-09-20 · 深蓝模板 1280×720</span></div>
   <button class="btn primary" id="btnOpen">📂 打开 HTML</button>
   <button class="btn primary" id="btnSave" title="保存当前进度（自包含 HTML，可直接演示/打印，也可下次打开继续编辑）">💾 保存</button>
   <button class="btn" id="btnPrint">🖨 打印 / PDF</button>
@@ -226,6 +265,30 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <button class="btn" id="btnAddText" title="在当前页中央新建一个文本框">＋文本框</button>
   <button class="btn" id="btnAddImg" title="在当前页添加图片占位框（点击可插入图片）">＋图片位</button>
   <button class="btn" id="btnAddVideo" title="在当前页添加视频占位框（点击可插入视频）">＋视频位</button>
+  <div class="mode-toggle" id="annotMenuWrap" style="position:relative;display:inline-block">
+    <button class="btn" id="btnAnnot" title="插入标注（箭头/圆圈/椭圆/矩形框线，可拖动缩放，双击改标签文字）">✏️ 标注 ▾</button>
+    <div id="annotDropdown" style="display:none;position:absolute;top:100%;left:0;z-index:200;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
+      <div class="annot-item" data-annot="arrow" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px">➜ 箭头（指向）</div>
+      <div class="annot-item" data-annot="arrow2" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px">⇄ 双向箭头</div>
+      <div class="annot-item" data-annot="circle" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px">◯ 圆圈（圈注）</div>
+      <div class="annot-item" data-annot="ellipse" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px">⬭ 椭圆圈注</div>
+      <div class="annot-item" data-annot="rect" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px">▭ 矩形框线</div>
+      <div class="annot-item" data-annot="hlbox" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px">▢ 高亮框（半透明底）</div>
+    </div>
+  </div>
+  <div class="mode-toggle" id="presetMenuWrap" style="position:relative;display:inline-block">
+    <button class="btn" id="btnPreset" title="快速插入版式模板（数字锚点/卡片矩阵/阶梯/对撞/图表大图）">＋版式 ▾</button>
+    <div id="presetDropdown" style="display:none;position:absolute;top:100%;left:0;z-index:200;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
+      <div class="preset-item" data-preset="bignum" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="大数字锚点：关键数据居中突出">📊 数字锚点页</div>
+      <div class="preset-item" data-preset="bn-pair" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="双数字并排对比">📊📊 双数字对比页</div>
+      <div class="preset-item" data-preset="grid2x2" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="2×2 卡片矩阵">▦ 2×2 卡片矩阵</div>
+      <div class="preset-item" data-preset="cards3col" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="三列并排卡片">▥ 三列卡片页</div>
+      <div class="preset-item" data-preset="steps3" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="三步演进阶梯（高亮末步）">▎▎▎ 三步阶梯页</div>
+      <div class="preset-item" data-preset="vsg" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="左右对撞对比（vs）">⟷ 对撞对比页</div>
+      <div class="preset-item" data-preset="fighero" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="图表大图页（占页面≥80%）">🖼 图表大图页</div>
+      <div class="preset-item" data-preset="fig-text" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="左文右图或左图右文（双栏）">🖼📄 左文右图页</div>
+    </div>
+  </div>
   <button class="btn primary" id="btnImport" title="从旧课件/PDF/PPTX 导入素材到当前课件">📥 导入素材</button>
   <span class="sep"></span>
   <button class="btn" id="btnAddPage" title="在当前页后新增空白页">＋页</button>
@@ -255,6 +318,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 </div>
 
 <div id="fmtBar">
+  <span class="drag-handle" id="fmtDragHandle" title="拖动移动工具栏">⠿</span>
   <span class="fgroup">
     <span class="lbl">字体</span>
     <select id="fFont" title="字体"></select>
@@ -301,6 +365,19 @@ footer .hint b{color:#2dd4bf;font-weight:600}
     <button class="tbtn" id="btnUnlock" title="解锁定位：将元素从流式布局转为自由定位，可任意拖动/缩放">🔓</button>
     <button class="tbtn danger" id="btnDel" title="删除元素">🗑</button>
   </span>
+  <span class="fgroup">
+    <span class="lbl">加框</span>
+    <button class="box-preset" data-box="solid-1f4e79" title="实线框（医院蓝）" style="border:2px solid #1f4e79;width:22px;height:18px">▬</button>
+    <button class="box-preset" data-box="dashed-1a7f8c" title="虚线框（青蓝）" style="border:2px dashed #1a7f8c;width:22px;height:18px">▭</button>
+    <button class="box-preset" data-box="dotted-b91c1c" title="点线框（警示红）" style="border:2px dotted #b91c1c;width:22px;height:18px">⋯</button>
+    <button class="box-preset" data-box="solid-16a34a" title="实线框（强调绿）" style="border:2px solid #16a34a;width:22px;height:18px">▬</button>
+    <button class="box-preset" data-box="none" title="去除边框" style="color:#ef4444">✕</button>
+  </span>
+  <span class="dock-btns">
+    <button id="dockLeft" title="吸附到左侧">◧</button>
+    <button id="dockRight" title="吸附到右侧">◨</button>
+    <button id="dockBottom" title="回到底部（默认）">▬</button>
+  </span>
   <span class="tip">拖动=移动 · 双击=改字 · 编辑文字时选中文字可设格式</span>
 </div>
 
@@ -309,7 +386,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <span id="status">未打开文件</span>
   <span id="saveInfo"></span>
   <span id="fileInfo"></span>
-  <span id="verInfo">v1.5.0 · © 2026 朱国培 · 上海九院放疗中心</span>
+  <span id="verInfo">v1.8.0 · © 2026 朱国培 · 上海九院放疗中心</span>
 </footer>
 
 <!-- ============ 导入素材面板（旧课件/PDF/PPTX） ============ -->
@@ -650,6 +727,34 @@ function isEditableTarget(el){
   return true;
 }
 
+/* Fix: 把元素转为自由定位（absolute）。
+   left/top 必须相对「转 absolute 后的包含块」——即最近已定位祖先的 padding box，
+   而不是 .slide。否则嵌套在已定位容器里的元素（如 page5 里 position:absolute 的包装 div）
+   会被叠加一次偏移，直接飞出画布（1280 宽 + overflow:hidden）→ 一拖动就消失。
+   取值时机：必须在设置 position:absolute 之前读 getBoundingClientRect，
+   否则元素已脱离文档流，读到的位置已被改变。 */
+function toFreePosition(el, needSlideFallback){
+  // 注意：必须用模块级 doc，不能用 bindDocEvents 内的局部别名 d（作用域不可见 → ReferenceError）
+  const cs = doc.defaultView.getComputedStyle(el);
+  if(cs.position === 'absolute') return false;
+  const r = el.getBoundingClientRect();
+  let op = el.offsetParent;
+  if(!op || op === doc.body || op === doc.documentElement){
+    op = needSlideFallback ? el.closest('.slide') : null;   // 无已定位祖先时兜底
+  }
+  const oRect = op ? op.getBoundingClientRect() : {left:0, top:0};
+  const oX = oRect.left + (op ? (op.clientLeft||0) : 0);
+  const oY = oRect.top  + (op ? (op.clientTop ||0) : 0);
+  el.style.position = 'absolute';
+  el.style.left = (r.left - oX) + 'px';
+  el.style.top  = (r.top  - oY) + 'px';
+  el.style.margin = '0';
+  el.style.maxHeight = 'none';   // 解除 CSS 尺寸约束，允许后续自由缩放
+  el.style.maxWidth  = 'none';
+  if(cs.width !== 'auto') el.style.width = r.width + 'px';
+  return true;
+}
+
 /* ================= 拖动 ================= */
 let drag = null;
 let resize = null;   // 缩放状态 {el, dir, sx, sy, startRect, startLeft, startTop}
@@ -661,7 +766,7 @@ function bindDocEvents(){
   // —— 点击选中 / 双击编辑 / 空白取消 ——
   d.addEventListener('mousedown', e=>{
     if(mode!=='edit') return;
-    const t = e.target;
+    let t = e.target;   // Fix: let（下方 smart target 需重新赋值，const 会抛 TypeError）
     // 命中缩放手柄 → 进入缩放模式（不触发拖动/选中）
     const handle = t && t.getAttribute && t.getAttribute('data-ds-handle');
     if(handle){
@@ -686,11 +791,20 @@ function bindDocEvents(){
       return;
     }
     if(t.closest && t.closest('.nav-hint')) return;
+    // Fix3: 表格子元素拖动保护——先调整目标再验证
+    {
+      let smart = t;
+      const tbl = smart.closest && smart.closest('table');
+      if(tbl && smart !== tbl && smart.closest('tr,td,th,thead,tbody,tfoot')) smart = tbl;
+      if(smart !== t){ t = smart; }
+    }
     if(!isEditableTarget(t)){ clearSel(); return; }
     // 文字编辑中：在编辑元素内点击只放光标，不触发拖动
     if(editing && t.closest && t.closest('[contenteditable="true"]')){ drag = null; return; }
-    // 记录候选拖动
+    // 记录候选拖动（Fix: 多选状态下点击已选元素不破坏集合）
     drag = { el:t, sx:e.clientX, sy:e.clientY, moved:false, startLeft:0, startTop:0 };
+    if(!multi.includes(t)){ clearSel(); selectEl(t); }  // 未选中→清旧选中此元素
+    else if(sel !== t){ sel = t; applySelVisual(); refreshFmtBar(); fmtBar.style.display='flex'; }  // Fix: 仅提升主选，不走 toggle 逻辑（selectEl 的 additive 会移除已有元素）
   }, true);
 
   d.addEventListener('mousemove', e=>{
@@ -738,25 +852,18 @@ function bindDocEvents(){
       drag.moved = true;
       const el = drag.el;
       snapshot();   // 拖动前入栈（撤销可回到拖动前位置）
-      if(sel !== el){ clearSel(); selectEl(el); }
+      // Fix: 不再 clearSel/selectEl——mousedown 已处理，保留 multi 集合
       const group = (multi.length>1 && multi.includes(el)) ? multi.slice() : [el];
       drag.starts = group.map(m=>{
-        const cs = d.defaultView.getComputedStyle(m);
         const r = m.getBoundingClientRect();
-        if(cs.position !== 'absolute'){
-          // 用 slide 相对坐标（而非视口坐标），避免元素跳偏
-          const _slide = m.closest('.slide');
-          const _sr = _slide ? _slide.getBoundingClientRect() : {left:0,top:0};
-          m.style.position = 'absolute';
-          m.style.left = (r.left - _sr.left) + 'px';
-          m.style.top  = (r.top - _sr.top) + 'px';
-          m.style.margin = '0';
-          // 解除 CSS 尺寸约束，允许后续自由缩放
-          m.style.maxHeight = 'none';
-          m.style.maxWidth = 'none';
-          if(cs.width !== 'auto') m.style.width = r.width + 'px';
-        }
-        return {el:m, left: parseFloat(m.style.left)||r.left, top: parseFloat(m.style.top)||r.top};
+        // Fix: 按真实包含块（最近已定位祖先）计算，而非 .slide
+        toFreePosition(m, true);
+        // 表格额外保留 min-width 防止缩塌
+        if(m.tagName === 'TABLE' && !m.style.minWidth) m.style.minWidth = r.width + 'px';
+        // Fix: 必须用 isNaN 判断——style.left 恰为 '0px' 时 parseFloat 得 0（falsy），
+        // 用 || 会回退到视口坐标 r.left，拖动首次即跳一整个包含块偏移
+        const _l = parseFloat(m.style.left), _t = parseFloat(m.style.top);
+        return {el:m, left: isNaN(_l) ? r.left : _l, top: isNaN(_t) ? r.top : _t};
       });
       // 拖动中禁止文本选择
       d.body.style.userSelect='none';
@@ -776,7 +883,35 @@ function bindDocEvents(){
       return;
     }
     if(drag){
-      if(drag.moved){ statusEl.textContent='已移动元素（撤销可恢复）'; }
+      if(drag.moved){
+        // 拖动结束——元素若完全飞出 slide，向内拉回
+        // Fix: 用「视口位移量」修正，再换算回元素自身包含块坐标——
+        // 直接写 slide 相对坐标对嵌套元素（如 page5 包装层内的卡片）会算错位置
+        let pulled = false;
+        const slide = drag.el.closest('.slide');
+        if(slide){
+          const sr = slide.getBoundingClientRect();
+          // 防御：slide 处于 display:none 或未布局时 rect 全为 0，
+          // 此时任何比较都会误判（er.left > sr.right-20 在 sr.right=0 时恒真），
+          // 会把元素错误钳制到左上角 → 直接跳过拉回
+          const srValid = sr.width > 0 && sr.height > 0;
+          srValid && drag.starts && drag.starts.forEach(s=>{
+            const er = s.el.getBoundingClientRect();
+            if(er.right < sr.left+20 || er.left > sr.right-20 || er.bottom < sr.top+20 || er.top > sr.bottom-20){
+              // 目标：元素左上角落在 slide 内的安全区
+              const wantL = Math.max(20, Math.min(er.left - sr.left, sr.width  - er.width  - 20));
+              const wantT = Math.max(20, Math.min(er.top  - sr.top,  sr.height - er.height - 20));
+              const dL = (sr.left + wantL) - er.left;   // 需要的视口位移
+              const dT = (sr.top  + wantT) - er.top;
+              s.el.style.left = ((parseFloat(s.el.style.left)||0) + dL) + 'px';
+              s.el.style.top  = ((parseFloat(s.el.style.top) ||0) + dT) + 'px';
+              pulled = true;
+            }
+          });
+          if(pulled) statusEl.textContent='元素已拉回可见区域';
+        }
+        if(!pulled) statusEl.textContent='已移动元素（撤销可恢复）';
+      }
       else if(mode==='edit'){ selectEl(drag.el, e.ctrlKey||e.metaKey); }   // 单击=选中；Ctrl+单击=增减多选
     }
     drag = null;
@@ -848,14 +983,8 @@ function bindDocEvents(){
     if(!nudged){ snapshot(); nudged = true; }   // 方向键微调：一次撤销步进覆盖整个微调会话
     e.preventDefault();
     group.forEach(m=>{
-      const cs2 = d.defaultView.getComputedStyle(m);
-      if(cs2.position!=='absolute'){
-        const r2 = m.getBoundingClientRect();
-        const _sl2 = m.closest('.slide');
-        const _sr2 = _sl2 ? _sl2.getBoundingClientRect() : {left:0,top:0};
-        m.style.position='absolute'; m.style.left=(r2.left-_sr2.left)+'px'; m.style.top=(r2.top-_sr2.top)+'px'; m.style.margin='0';
-        m.style.maxHeight='none'; m.style.maxWidth='none';
-      }
+      // Fix: 同样按真实包含块计算（原按 .slide 算，嵌套元素会飞出画布）
+      toFreePosition(m, true);
       m.style.left = ((parseFloat(m.style.left)||0)+dir[0])+'px';
       m.style.top  = ((parseFloat(m.style.top)||0)+dir[1])+'px';
     });
@@ -1109,6 +1238,73 @@ btnUnlock.addEventListener('click', ()=>{
   el.style.maxWidth = 'none';
   positionHandles();
   statusEl.textContent='🔓 已解锁定位（' + Math.round(r.width) + '×' + Math.round(r.height) + 'px）—— 现可自由拖动和缩放';
+});
+
+/* ================= fmtBar 拖动 + 侧边吸附 ================= */
+{
+  const handle = document.getElementById('fmtDragHandle');
+  let fmtDrag = null;
+  const savedPos = localStorage.getItem('fmtBar_pos');
+  if(savedPos){ try{ const p=JSON.parse(savedPos); fmtBar.style.left=p.x+'px'; fmtBar.style.top=p.y+'px'; fmtBar.style.bottom='auto'; fmtBar.style.transform='none'; }catch(e){} }
+
+  handle.addEventListener('mousedown', e=>{
+    e.preventDefault(); e.stopPropagation();
+    const r = fmtBar.getBoundingClientRect();
+    fmtDrag = { sx:e.clientX, sy:e.clientY, ox:r.left, oy:r.top };
+    document.body.style.userSelect='none';
+  });
+  document.addEventListener('mousemove', e=>{
+    if(!fmtDrag) return;
+    const dx=e.clientX-fmtDrag.sx, dy=e.clientY-fmtDrag.sy;
+    let nx=fmtDrag.ox+dx, ny=fmtDrag.oy+dy;
+    nx=Math.max(0,Math.min(window.innerWidth-fmtBar.offsetWidth, nx));
+    ny=Math.max(0,Math.min(window.innerHeight-fmtBar.offsetHeight, ny));
+    fmtBar.style.left=nx+'px'; fmtBar.style.top=ny+'px';
+    fmtBar.style.bottom='auto'; fmtBar.style.transform='none';
+    fmtBar.classList.remove('dock-left','dock-right');
+  });
+  document.addEventListener('mouseup', ()=>{
+    if(!fmtDrag) return;
+    fmtDrag=null; document.body.style.userSelect='';
+    localStorage.setItem('fmtBar_pos', JSON.stringify({
+      x:parseInt(fmtBar.style.left), y:parseInt(fmtBar.style.top)
+    }));
+  });
+
+  document.getElementById('dockLeft').addEventListener('click', ()=>{
+    fmtBar.classList.add('dock-left'); fmtBar.classList.remove('dock-right');
+    fmtBar.style.cssText=''; localStorage.removeItem('fmtBar_pos');
+  });
+  document.getElementById('dockRight').addEventListener('click', ()=>{
+    fmtBar.classList.add('dock-right'); fmtBar.classList.remove('dock-left');
+    fmtBar.style.cssText=''; localStorage.removeItem('fmtBar_pos');
+  });
+  document.getElementById('dockBottom').addEventListener('click', ()=>{
+    fmtBar.classList.remove('dock-left','dock-right');
+    fmtBar.style.cssText=''; localStorage.removeItem('fmtBar_pos');
+  });
+}
+
+/* ================= 加框功能 ================= */
+document.querySelectorAll('.box-preset[data-box]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(!sel) return;
+    snapshot();
+    const val = btn.dataset.box;
+    if(val==='none'){
+      sel.style.border='none'; sel.style.outline='none'; sel.style.boxShadow='none';
+      sel.style.padding='';
+    } else {
+      const [style,color] = val.split('-');
+      sel.style.border = `2px ${style==='dashed'?'dashed':style==='dotted'?'dotted':'solid'} #${color}`;
+      sel.style.borderRadius = '6px';
+      sel.style.padding = sel.style.padding || '8px 12px';
+    }
+    refreshFmtBar();
+    document.querySelectorAll('.box-preset').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    statusEl.textContent = val==='none' ? '已去除边框' : `已应用${val.includes('dashed')?'虚线':val.includes('dotted')?'点线':'实线'}框`;
+  });
 });
 
 /* ================= 整页操作：新增页 / 删除页 ================= */
@@ -1658,6 +1854,133 @@ ipColorGo.addEventListener('click', ()=>{
   img.onerror = ()=>{ toast('图片加载失败（可能受跨域限制）'); };
   img.src = im.src;
 });
+
+
+/* ================= 版式预置块（2026-09-18 AI PPT 版式美学规范） ================= */
+(function(){
+const dd = document.getElementById('presetDropdown');
+const btn = document.getElementById('btnPreset');
+btn.addEventListener('click', e => { e.stopPropagation(); dd.style.display = dd.style.display==='none' ? 'block' : 'none'; });
+document.addEventListener('click', ()=>{ dd.style.display='none'; });
+dd.addEventListener('click', e => {
+  const item = e.target.closest('[data-preset]');
+  if(!item) return;
+  dd.style.display='none';
+  const s = currentSlide();
+  if(!s){ toast('请先打开文件'); return; }
+  const preset = item.dataset.preset;
+  const nav = s.querySelector('.nav-hint');
+  const body = PRESETS[preset];
+  if(!body) return;
+  snapshot();
+  // Insert body content before nav-hint (preserving section-tag, h2, divider, page-indicator)
+  const frag = doc.createElement('div');
+  frag.innerHTML = body;
+  while(frag.firstChild){
+    if(nav) s.insertBefore(frag.firstChild, nav);
+    else s.appendChild(frag.firstChild);
+  }
+  s.classList.add('wide');
+  refreshFmtBar();
+  toast('已插入「' + item.textContent.trim() + '」版式');
+});
+
+
+/* ================= 标注工具（v1.8.0） ================= */
+(function(){
+const wrap = document.getElementById('annotMenuWrap');
+const btn = document.getElementById('btnAnnot');
+const dd = document.getElementById('annotDropdown');
+if(!btn) return;
+btn.addEventListener('click', e => { e.stopPropagation(); dd.style.display = dd.style.display==='none'?'block':'none'; });
+document.addEventListener('click', ()=>{ dd.style.display='none'; });
+dd.addEventListener('click', e => {
+  const item = e.target.closest('[data-annot]');
+  if(!item) return;
+  dd.style.display='none';
+  insertAnnotation(item.dataset.annot);
+});
+
+const RED = '#c0392b';
+function svgWrap(w, h, inner){
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+inner+'</svg>';
+}
+const ANNOTS = {
+  arrow: {w:180, h:40, label:'箭头', svg: () =>
+    '<line x1="8" y1="'+20+'" x2="'+(180-18)+'" y2="20" stroke="'+RED+'" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M '+(180-26)+' 8 L '+(180-6)+' 20 L '+(180-26)+' 32" fill="none" stroke="'+RED+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'},
+  arrow2: {w:180, h:40, label:'双向箭头', svg: () =>
+    '<line x1="16" y1="20" x2="'+(180-16)+'" y2="20" stroke="'+RED+'" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M 26 8 L 6 20 L 26 32" fill="none" stroke="'+RED+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M '+(180-26)+' 8 L '+(180-6)+' 20 L '+(180-26)+' 32" fill="none" stroke="'+RED+'" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'},
+  circle: {w:120, h:120, label:'圆圈', svg: () =>
+    '<circle cx="60" cy="60" r="52" fill="none" stroke="'+RED+'" stroke-width="3.5"/>'},
+  ellipse: {w:220, h:120, label:'椭圆圈注', svg: () =>
+    '<ellipse cx="110" cy="60" rx="102" ry="52" fill="none" stroke="'+RED+'" stroke-width="3.5"/>'},
+  rect: {w:220, h:110, label:'矩形框线', svg: () =>
+    '<rect x="4" y="4" width="'+(220-8)+'" height="'+(110-8)+'" rx="6" fill="none" stroke="'+RED+'" stroke-width="3"/>'},
+  hlbox: {w:220, h:110, label:'高亮框', svg: () =>
+    '<rect x="3" y="3" width="'+(220-6)+'" height="'+(110-6)+'" rx="8" fill="rgba(230,126,34,.16)" stroke="#e67e22" stroke-width="2.5" stroke-dasharray="7 4"/>'},
+};
+function insertAnnotation(kind){
+  const s = currentSlide();
+  if(!s){ toast('请先打开文件'); return; }
+  const spec = ANNOTS[kind];
+  if(!spec) return;
+  snapshot();
+  const el = doc.createElement('div');
+  el.className = 'ds-annot';
+  el.style.position = 'absolute';
+  el.style.left = Math.round((1280 - spec.w)/2) + 'px';
+  el.style.top  = Math.round((720 - spec.h)/2) + 'px';
+  el.style.width = spec.w + 'px';
+  el.style.height = spec.h + 'px';
+  el.style.overflow = 'visible';
+  el.innerHTML = svgWrap(spec.w, spec.h, spec.svg());
+  s.appendChild(el);
+  // 立即选中以便拖动/缩放
+  clearSel();
+  applySelVisual(el);
+  refreshFmtBar();
+  toast('已插入「' + spec.label + '」— 可拖动/8向缩放，双击加文字标签');
+}
+// 双击标注 → 添加/编辑中央标签文字
+doc.addEventListener('dblclick', e => {
+  const annot = e.target.closest && e.target.closest('.ds-annot');
+  if(!annot) return;
+  e.preventDefault(); e.stopPropagation();
+  let lbl = annot.querySelector('.ds-annot-label');
+  if(!lbl){
+    lbl = doc.createElement('div');
+    lbl.className = 'ds-annot-label';
+    lbl.style.cssText = 'position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;background:rgba(255,255,255,.92);color:'+RED+';font-size:15px;font-weight:bold;padding:2px 10px;border-radius:4px;white-space:nowrap;';
+    lbl.contentEditable = 'true';
+    lbl.textContent = '标注';
+    annot.appendChild(lbl);
+  }
+  lbl.focus();
+  const r = doc.createRange(); r.selectNodeContents(lbl);
+  const se = doc.getSelection(); se.removeAllRanges(); se.addRange(r);
+});
+})();
+
+const PRESETS = {
+'bignum': '<div class="card" style="margin-top:20px"><div class="bn-wrap"><div class="bignum" style="color:#1f4e79">76%</div><div class="bn-cap">示例数据 · 点击修改数字和说明</div></div></div>',
+'bn-pair': '<div class="stat-grid" style="margin-top:18px"><div class="card"><div class="bn-wrap"><div class="bignum" style="color:#1f4e79">67%</div><div class="bn-cap">指标一</div></div></div><div class="card"><div class="bn-wrap"><div class="bignum" style="color:#1a7f8c">90%</div><div class="bn-cap">指标二</div></div></div></div>',
+'grid2x2': '<div class="grid-2x2" style="margin-top:16px"><div class="card"><div class="pnum">①</div><h3>卡片一</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">②</div><h3>卡片二</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">③</div><h3>卡片三</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">④</div><h3>卡片四</h3><div class="body-sm mt-8">双击修改内容</div></div></div>',
+'cards3col': '<div class="cols-3head" style="margin-top:16px"><div class="card"><h3>卡片一</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><h3>卡片二</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><h3>卡片三</h3><div class="body-sm mt-8">双击修改</div></div></div>',
+'steps3': '<div class="steps-3" style="margin-top:16px"><div class="card"><div class="step-tag">1.0</div><h3>第一步</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><div class="step-tag">2.0</div><h3>第二步</h3><div class="body-sm mt-8">双击修改</div></div><div class="card hl"><div class="step-tag">3.0</div><h3>第三步（高亮）</h3><div class="body-sm mt-8">双击修改</div></div></div>',
+'vsg': '<div class="vs-grid" style="margin-top:12px"><div class="card" style="border-top:4px solid #94a3b8"><h3 style="color:#475569">方案 A</h3><ul class="mt-12"><li>要点一</li><li>要点二</li></ul></div><div class="vs-badge">vs</div><div class="card" style="border-top:4px solid #1a7f8c"><h3>方案 B</h3><ul class="mt-12"><li class="ok">要点一</li><li class="ok">要点二</li></ul></div></div>',
+'fighero': '<div class="fig-hero" style="margin-top:10px"><img src="" style="max-height:500px;min-width:200px;min-height:200px;border:2px dashed #2563eb;border-radius:8px;background:rgba(37,99,235,.06)" alt="点击此处插入图片"></div>',
+'fig-text': '<div class="cols-2" style="margin-top:12px;align-items:start"><div><div class="card"><h3>标题</h3><div class="body-sm mt-8">双击修改左侧文字内容</div></div></div><div class="fig-hero" style="margin-top:0"><img src="" style="max-height:450px;min-width:200px;min-height:200px;border:2px dashed #2563eb;border-radius:8px;background:rgba(37,99,235,.06)" alt="点击此处插入图片"></div></div>'
+};
+
+// preset dropdown item hover
+document.querySelectorAll('#presetDropdown .preset-item').forEach(el=>{
+  el.addEventListener('mouseenter',()=>el.style.background='#334155');
+  el.addEventListener('mouseleave',()=>el.style.background='transparent');
+});
+})();
 
 /* ================= 初始化 ================= */
 applyZoom();
