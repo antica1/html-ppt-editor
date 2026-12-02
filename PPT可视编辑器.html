@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   PPT 可视编辑器 (HTML PPT Visual Editor)
-  版本: v1.8.0  |  日期: 2026-09-20
+  版本: v1.9.0  |  日期: 2026-12-02
   新增: ✏️标注工具（箭头/双向箭头/圆圈/椭圆/矩形框线/高亮框，SVG矢量、可拖动缩放、双击加标签）
   作者: 朱国培 (Zhu Guopei) · 上海交通大学医学院附属第九人民医院 放疗中心
   许可: CC BY-NC-SA 4.0
@@ -15,7 +15,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PPT 可视编辑器 v1.8.0 · 朱国培 · 上海九院放疗中心</title>
+<title>PPT 可视编辑器 v1.9.0 · 朱国培 · 上海九院放疗中心</title>
 <style>
 /* ============ 编辑器 UI（深蓝学术风） ============ */
 *{margin:0;padding:0;box-sizing:border-box}
@@ -232,6 +232,14 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 #resumeBar .btn.primary:hover{background:#b45309}
 #saveInfo{color:#2dd4bf;font-size:12px;white-space:nowrap}
 #verInfo{color:#8fa3bf;font-size:11px;white-space:nowrap}
+
+/* ---------- 右键菜单（v1.9.0） ---------- */
+#ctxMenu{position:fixed;z-index:600;background:#1e293b;border:1px solid #475569;border-radius:8px;
+  padding:6px 0;min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none;font-size:12.5px}
+#ctxMenu .ctx-item{padding:7px 16px;color:#e2e8f0;cursor:pointer;display:flex;align-items:center;gap:8px}
+#ctxMenu .ctx-item:hover{background:#334155}
+#ctxMenu .ctx-item .shortcut{margin-left:auto;color:#64748b;font-size:11px}
+#ctxMenu .ctx-sep{height:1px;background:#475569;margin:4px 8px}
 </style>
 <script id="__ds_jszip_b64__">/* JSZip 3.10.1 内嵌（base64，运行时解码） */
 (function(){
@@ -253,7 +261,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 <body>
 
 <header>
-  <div class="brand"><b>PPT 可视编辑器</b><span>v1.8.0 · 2026-09-20 · 深蓝模板 1280×720</span></div>
+  <div class="brand"><b>PPT 可视编辑器</b><span>v1.9.0 · 2026-12-02 · 深蓝模板 1280×720</span></div>
   <button class="btn primary" id="btnOpen">📂 打开 HTML</button>
   <button class="btn primary" id="btnSave" title="保存当前进度（自包含 HTML，可直接演示/打印，也可下次打开继续编辑）">💾 保存</button>
   <button class="btn" id="btnPrint">🖨 打印 / PDF</button>
@@ -277,7 +285,8 @@ footer .hint b{color:#2dd4bf;font-weight:600}
     </div>
   </div>
   <div class="mode-toggle" id="presetMenuWrap" style="position:relative;display:inline-block">
-    <button class="btn" id="btnPreset" title="快速插入版式模板（数字锚点/卡片矩阵/阶梯/对撞/图表大图）">＋版式 ▾</button>
+    <button class="btn" id="btnPainter" title="格式刷：先选中源元素→点格式刷→再点目标元素">🖌 格式刷</button>
+  <button class="btn" id="btnPreset" title="快速插入版式模板（数字锚点/卡片矩阵/阶梯/对撞/图表大图）">＋版式 ▾</button>
     <div id="presetDropdown" style="display:none;position:absolute;top:100%;left:0;z-index:200;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
       <div class="preset-item" data-preset="bignum" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="大数字锚点：关键数据居中突出">📊 数字锚点页</div>
       <div class="preset-item" data-preset="bn-pair" style="padding:8px 12px;cursor:pointer;border-radius:4px;color:#e2e8f0;font-size:13px" title="双数字并排对比">📊📊 双数字对比页</div>
@@ -293,6 +302,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <span class="sep"></span>
   <button class="btn" id="btnAddPage" title="在当前页后新增空白页">＋页</button>
   <button class="btn" id="btnDelPage" title="删除当前页（可撤销）">🗑页</button>
+  <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;cursor:pointer" title="修改当前页背景色">背景<input type="color" id="slideBgColor" value="#f4f7fa" style="width:24px;height:20px;border:none;cursor:pointer;background:none"></label>
   <button class="btn" id="btnThumbs" title="显示/隐藏页面缩略图（点击跳转 · 拖动排序）">☰ 页面</button>
   <span class="sep"></span>
   <div class="mode-toggle" id="modeToggle">
@@ -386,7 +396,7 @@ footer .hint b{color:#2dd4bf;font-weight:600}
   <span id="status">未打开文件</span>
   <span id="saveInfo"></span>
   <span id="fileInfo"></span>
-  <span id="verInfo">v1.8.0 · © 2026 朱国培 · 上海九院放疗中心</span>
+  <span id="verInfo">v1.9.0 · © 2026 朱国培 · 上海九院放疗中心</span>
 </footer>
 
 <!-- ============ 导入素材面板（旧课件/PDF/PPTX） ============ -->
@@ -443,6 +453,19 @@ footer .hint b{color:#2dd4bf;font-weight:600}
 </div>
 
 <input type="file" id="fileInput" accept=".html,.htm" hidden>
+
+<!-- 右键菜单（v1.9.0） -->
+<div id="ctxMenu">
+  <div class="ctx-item" data-ctx="copy">📋 复制<span class="shortcut">Ctrl+C</span></div>
+  <div class="ctx-item" data-ctx="paste">📄 粘贴<span class="shortcut">Ctrl+V</span></div>
+  <div class="ctx-item" data-ctx="dup">⧉ 快速复制<span class="shortcut">Ctrl+D</span></div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" data-ctx="front">⬆ 置于顶层</div>
+  <div class="ctx-item" data-ctx="back">⬇ 置于底层</div>
+  <div class="ctx-item" data-ctx="unlock">🔓 解锁定位</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" data-ctx="del">🗑 删除<span class="shortcut">Del</span></div>
+</div>
 
 <script>
 (() => {
@@ -501,12 +524,14 @@ function undo(){
   const deck = doc && doc.querySelector('.deck, body'); if(!deck || !undoStack.length) return;
   redoStack.push(deck.innerHTML);
   deck.innerHTML = undoStack.pop();
+  multi = []; nudged = false;
   clearSel(); showSlide(cur); refreshThumbs(); updateUndoUI(); statusEl.textContent='已撤销';
 }
 function redo(){
   const deck = doc && doc.querySelector('.deck, body'); if(!deck || !redoStack.length) return;
   undoStack.push(deck.innerHTML);
   deck.innerHTML = redoStack.pop();
+  multi = []; nudged = false;
   clearSel(); showSlide(cur); refreshThumbs(); updateUndoUI(); statusEl.textContent='已重做';
 }
 function updateUndoUI(){ btnUndo.disabled=!undoStack.length; btnRedo.disabled=!redoStack.length; }
@@ -947,6 +972,37 @@ function bindDocEvents(){
   }, true);
 
   // 键盘：翻页 / 微调 / 删除
+  // 双击标注 → 添加/编辑中央标签文字（v1.9.0 从 init 移入，修复 doc=null 崩溃）
+  d.addEventListener('dblclick', e => {
+    const annot = e.target.closest && e.target.closest('.ds-annot');
+    if(!annot) return;
+    e.preventDefault(); e.stopPropagation();
+    let lbl = annot.querySelector('.ds-annot-label');
+    if(!lbl){
+      lbl = d.createElement('div');
+      lbl.className = 'ds-annot-label';
+      lbl.style.cssText = 'position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;background:rgba(255,255,255,.92);color:#c0392b;font-size:15px;font-weight:bold;padding:2px 10px;border-radius:4px;white-space:nowrap;';
+      lbl.contentEditable = 'true';
+      lbl.textContent = '标注';
+      annot.appendChild(lbl);
+    }
+    lbl.focus();
+    const r = d.createRange(); r.selectNodeContents(lbl);
+    const se = d.getSelection(); se.removeAllRanges(); se.addRange(r);
+  }, true);  // capture phase, before normal dblclick
+  // 右键菜单转发到父级（v1.9.0）——iframe 内事件不冒泡到父 document
+  d.addEventListener('contextmenu', e=>{
+    if(mode!=='edit') return;
+    e.preventDefault();
+    const r = frame.getBoundingClientRect();
+    const px = r.left + e.clientX * scale;
+    const py = r.top + e.clientY * scale;
+    const menu = document.getElementById('ctxMenu');
+    menu.style.display = 'block';
+    menu.style.left = Math.min(px, window.innerWidth - 180)+'px';
+    menu.style.top  = Math.min(py, window.innerHeight - 280)+'px';
+  });
+
   d.addEventListener('keydown', e=>{
     if(e.target && e.target.getAttribute && e.target.getAttribute('contenteditable')==='true') return;
     if(mode!=='edit'){
@@ -989,6 +1045,43 @@ function bindDocEvents(){
       m.style.top  = ((parseFloat(m.style.top)||0)+dir[1])+'px';
     });
     positionHandles();   // 微调后更新手柄位置
+  }, true);
+
+  // Ctrl+C / Ctrl+V / Ctrl+D（v1.9.0 元素级复制粘贴）
+  d.addEventListener('keydown', e=>{
+    if(e.target && e.target.getAttribute && e.target.getAttribute('contenteditable')==='true') return;
+    if(mode!=='edit' || !sel) return;
+    if(!(e.ctrlKey||e.metaKey) || e.shiftKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if(k==='c'){
+      e.preventDefault();
+      window.__dsClipboard = sel.outerHTML;
+      statusEl.textContent = '已复制元素（Ctrl+V 粘贴）';
+    }
+    if(k==='v' && window.__dsClipboard){
+      e.preventDefault();
+      const s = slides()[cur]; if(!s) return;
+      snapshot();
+      const tmp = doc.createElement('div'); tmp.innerHTML = window.__dsClipboard;
+      const el = tmp.firstElementChild; if(!el) return;
+      s.appendChild(el);
+      toFreePosition(el, true);
+      el.style.left = (parseFloat(el.style.left)||0)+24+'px';
+      el.style.top  = (parseFloat(el.style.top)||0)+24+'px';
+      selectEl(el); refreshThumbs(); scheduleAutoSave();
+      statusEl.textContent = '已粘贴元素（偏移24px）';
+    }
+    if(k==='d'){
+      e.preventDefault();
+      snapshot();
+      const c = sel.cloneNode(true);
+      sel.parentNode.insertBefore(c, sel.nextSibling);
+      toFreePosition(c, true);
+      c.style.left = (parseFloat(c.style.left)||0)+24+'px';
+      c.style.top  = (parseFloat(c.style.top)||0)+24+'px';
+      selectEl(c); refreshThumbs(); scheduleAutoSave();
+      statusEl.textContent = '已快速复制（Ctrl+D）';
+    }
   }, true);
 
   // Ctrl+Z / Ctrl+Y（编辑态下由系统处理文字撤销，非编辑态走快照撤销）
@@ -1043,6 +1136,29 @@ function bindDocEvents(){
     input.click();
   }, true);
 }
+
+// 格式刷：在 iframe 内 click capture 阶段拦截（v1.9.0）
+frame.addEventListener('click', function painterCapture(e){
+  if(!painterStyle || !doc || mode!=='edit') return;
+  try{
+    const innerDoc = frame.contentDocument;
+    const rect = frame.getBoundingClientRect();
+    const ix = (e.clientX - rect.left) / scale;
+    const iy = (e.clientY - rect.top) / scale;
+    const target = innerDoc.elementFromPoint(ix, iy);
+    if(!target || target===innerDoc.body || target===innerDoc.documentElement) return;
+    const el = target.closest('.card,.stat,.quote,.alert-box,.ref,.conclusion,.fig-hero,table,img,.ds-slot,.ds-newbox,.ds-annot,.body,.body-sm,.bn-wrap,h2,h3,p,li,div');
+    if(!el || el.closest('.nav-hint,.page-indicator,#__ds_handles__')) return;
+    e.stopPropagation(); e.preventDefault();
+    snapshot();
+    Object.assign(el.style, painterStyle);
+    selectEl(el);
+    painterStyle = null;
+    btnPainter.classList.remove('primary');
+    statusEl.textContent = '🖌 格式已应用';
+    scheduleAutoSave();
+  }catch(ex){}
+}, true);
 
 /* ================= 页面缩略图面板（点击跳转 · 拖动排序） ================= */
 function buildThumbs(){
@@ -1225,19 +1341,21 @@ btnUnlock.addEventListener('click', ()=>{
     statusEl.textContent='已经是绝对定位，无需解锁'; return;
   }
   snapshot();
+  const sc = scale || 1;
   const r = el.getBoundingClientRect();
   const slide = el.closest('.slide');
   const sr = slide ? slide.getBoundingClientRect() : {left:0,top:0};
+  const bl = slide ? slide.clientLeft : 0, bt = slide ? slide.clientTop : 0;
   el.style.position = 'absolute';
-  el.style.left = (r.left - sr.left) + 'px';
-  el.style.top  = (r.top - sr.top) + 'px';
+  el.style.left = ((r.left - sr.left - bl) / sc) + 'px';
+  el.style.top  = ((r.top - sr.top - bt) / sc) + 'px';
   el.style.margin = '0';
-  el.style.width = r.width + 'px';
-  el.style.height = r.height + 'px';
+  el.style.width = (r.width / sc) + 'px';
+  el.style.height = (r.height / sc) + 'px';
   el.style.maxHeight = 'none';
   el.style.maxWidth = 'none';
   positionHandles();
-  statusEl.textContent='🔓 已解锁定位（' + Math.round(r.width) + '×' + Math.round(r.height) + 'px）—— 现可自由拖动和缩放';
+  statusEl.textContent='🔓 已解锁定位（' + Math.round(r.width/sc) + '×' + Math.round(r.height/sc) + 'px）—— 现可自由拖动和缩放';
 });
 
 /* ================= fmtBar 拖动 + 侧边吸附 ================= */
@@ -1507,11 +1625,24 @@ function watchMutations(){
     // 忽略缩略图面板自身的变更（克隆/重建不触发自动保存）
     const relevant = muts.some(m=>{
       const t = m.target;
-      return !(t && t.closest && t.closest('#__thumbPanel__'));
+      if(t && t.closest && t.closest('#__thumbPanel__')) return false;
+      // 忽略选中高亮引起的属性变更（outline / data-ds-sel）
+      if(m.type==='attributes'){
+        const an = m.attributeName;
+        if(an==='data-ds-sel' || an==='data-ds-sel2') return false;
+        if(an==='style' && t && t.style){
+          const ov = m.oldValue || '';
+          const nv = t.getAttribute('style') || '';
+          // 仅 outline 变化 → 忽略
+          const strip = s => s.replace(/outline[^;]*;?/gi,'').replace(/\s+/g,' ').trim();
+          if(strip(ov)===strip(nv)) return false;
+        }
+      }
+      return true;
     });
     if(relevant) scheduleAutoSave();
   });
-  window.__dsObserver.observe(doc.body, {subtree:true, childList:true, characterData:true, attributes:true});
+  window.__dsObserver.observe(doc.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeOldValue:true, attributeFilter:['style','class','data-ds-sel','data-ds-sel2','contenteditable']});
 }
 function maybeResume(){
   let draft = null;
@@ -1728,7 +1859,7 @@ function insertPdfCrop(full){
   const s = currentSlide();
   if(!s){ toast('请先打开课件'); return; }
   const el = doc.createElement('div');
-  el.style.cssText = 'position:absolute;left:'+Math.round((1280-sw/2)/2)+'px;top:'+Math.round((720-sh/2)/2)+'px;width:'+Math.round(sw/3)+'px;min-height:'+Math.round(sh/3)+'px;';
+  el.style.cssText = 'position:absolute;left:'+Math.round((1280-sw/3)/2)+'px;top:'+Math.round((720-sh/3)/2)+'px;width:'+Math.round(sw/3)+'px;min-height:'+Math.round(sh/3)+'px;';
   el.innerHTML = '<img src="'+dataUrl+'" style="width:100%;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)">';
   s.appendChild(el);
   selectEl(el);
@@ -1856,6 +1987,17 @@ ipColorGo.addEventListener('click', ()=>{
 });
 
 
+const PRESETS = {
+'bignum': '<div class="card" style="margin-top:20px"><div class="bn-wrap"><div class="bignum" style="color:#1f4e79">76%</div><div class="bn-cap">示例数据 · 点击修改数字和说明</div></div></div>',
+'bn-pair': '<div class="stat-grid" style="margin-top:18px"><div class="card"><div class="bn-wrap"><div class="bignum" style="color:#1f4e79">67%</div><div class="bn-cap">指标一</div></div></div><div class="card"><div class="bn-wrap"><div class="bignum" style="color:#1a7f8c">90%</div><div class="bn-cap">指标二</div></div></div></div>',
+'grid2x2': '<div class="grid-2x2" style="margin-top:16px"><div class="card"><div class="pnum">①</div><h3>卡片一</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">②</div><h3>卡片二</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">③</div><h3>卡片三</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">④</div><h3>卡片四</h3><div class="body-sm mt-8">双击修改内容</div></div></div>',
+'cards3col': '<div class="cols-3head" style="margin-top:16px"><div class="card"><h3>卡片一</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><h3>卡片二</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><h3>卡片三</h3><div class="body-sm mt-8">双击修改</div></div></div>',
+'steps3': '<div class="steps-3" style="margin-top:16px"><div class="card"><div class="step-tag">1.0</div><h3>第一步</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><div class="step-tag">2.0</div><h3>第二步</h3><div class="body-sm mt-8">双击修改</div></div><div class="card hl"><div class="step-tag">3.0</div><h3>第三步（高亮）</h3><div class="body-sm mt-8">双击修改</div></div></div>',
+'vsg': '<div class="vs-grid" style="margin-top:12px"><div class="card" style="border-top:4px solid #94a3b8"><h3 style="color:#475569">方案 A</h3><ul class="mt-12"><li>要点一</li><li>要点二</li></ul></div><div class="vs-badge">vs</div><div class="card" style="border-top:4px solid #1a7f8c"><h3>方案 B</h3><ul class="mt-12"><li class="ok">要点一</li><li class="ok">要点二</li></ul></div></div>',
+'fighero': '<div class="fig-hero" style="margin-top:10px"><img src="" style="max-height:500px;min-width:200px;min-height:200px;border:2px dashed #2563eb;border-radius:8px;background:rgba(37,99,235,.06)" alt="点击此处插入图片"></div>',
+'fig-text': '<div class="cols-2" style="margin-top:12px;align-items:start"><div><div class="card"><h3>标题</h3><div class="body-sm mt-8">双击修改左侧文字内容</div></div></div><div class="fig-hero" style="margin-top:0"><img src="" style="max-height:450px;min-width:200px;min-height:200px;border:2px dashed #2563eb;border-radius:8px;background:rgba(37,99,235,.06)" alt="点击此处插入图片"></div></div>'
+};
+
 /* ================= 版式预置块（2026-09-18 AI PPT 版式美学规范） ================= */
 (function(){
 const dd = document.getElementById('presetDropdown');
@@ -1886,7 +2028,7 @@ dd.addEventListener('click', e => {
 });
 
 
-/* ================= 标注工具（v1.8.0） ================= */
+/* ================= 标注工具（v1.9.0） ================= */
 (function(){
 const wrap = document.getElementById('annotMenuWrap');
 const btn = document.getElementById('btnAnnot');
@@ -1944,36 +2086,10 @@ function insertAnnotation(kind){
   refreshFmtBar();
   toast('已插入「' + spec.label + '」— 可拖动/8向缩放，双击加文字标签');
 }
-// 双击标注 → 添加/编辑中央标签文字
-doc.addEventListener('dblclick', e => {
-  const annot = e.target.closest && e.target.closest('.ds-annot');
-  if(!annot) return;
-  e.preventDefault(); e.stopPropagation();
-  let lbl = annot.querySelector('.ds-annot-label');
-  if(!lbl){
-    lbl = doc.createElement('div');
-    lbl.className = 'ds-annot-label';
-    lbl.style.cssText = 'position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;background:rgba(255,255,255,.92);color:'+RED+';font-size:15px;font-weight:bold;padding:2px 10px;border-radius:4px;white-space:nowrap;';
-    lbl.contentEditable = 'true';
-    lbl.textContent = '标注';
-    annot.appendChild(lbl);
-  }
-  lbl.focus();
-  const r = doc.createRange(); r.selectNodeContents(lbl);
-  const se = doc.getSelection(); se.removeAllRanges(); se.addRange(r);
-});
+// 双击标注 handler 已移入 bindDocEvents()（修复 init 时 doc=null 崩溃）
 })();
 
-const PRESETS = {
-'bignum': '<div class="card" style="margin-top:20px"><div class="bn-wrap"><div class="bignum" style="color:#1f4e79">76%</div><div class="bn-cap">示例数据 · 点击修改数字和说明</div></div></div>',
-'bn-pair': '<div class="stat-grid" style="margin-top:18px"><div class="card"><div class="bn-wrap"><div class="bignum" style="color:#1f4e79">67%</div><div class="bn-cap">指标一</div></div></div><div class="card"><div class="bn-wrap"><div class="bignum" style="color:#1a7f8c">90%</div><div class="bn-cap">指标二</div></div></div></div>',
-'grid2x2': '<div class="grid-2x2" style="margin-top:16px"><div class="card"><div class="pnum">①</div><h3>卡片一</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">②</div><h3>卡片二</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">③</div><h3>卡片三</h3><div class="body-sm mt-8">双击修改内容</div></div><div class="card"><div class="pnum">④</div><h3>卡片四</h3><div class="body-sm mt-8">双击修改内容</div></div></div>',
-'cards3col': '<div class="cols-3head" style="margin-top:16px"><div class="card"><h3>卡片一</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><h3>卡片二</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><h3>卡片三</h3><div class="body-sm mt-8">双击修改</div></div></div>',
-'steps3': '<div class="steps-3" style="margin-top:16px"><div class="card"><div class="step-tag">1.0</div><h3>第一步</h3><div class="body-sm mt-8">双击修改</div></div><div class="card"><div class="step-tag">2.0</div><h3>第二步</h3><div class="body-sm mt-8">双击修改</div></div><div class="card hl"><div class="step-tag">3.0</div><h3>第三步（高亮）</h3><div class="body-sm mt-8">双击修改</div></div></div>',
-'vsg': '<div class="vs-grid" style="margin-top:12px"><div class="card" style="border-top:4px solid #94a3b8"><h3 style="color:#475569">方案 A</h3><ul class="mt-12"><li>要点一</li><li>要点二</li></ul></div><div class="vs-badge">vs</div><div class="card" style="border-top:4px solid #1a7f8c"><h3>方案 B</h3><ul class="mt-12"><li class="ok">要点一</li><li class="ok">要点二</li></ul></div></div>',
-'fighero': '<div class="fig-hero" style="margin-top:10px"><img src="" style="max-height:500px;min-width:200px;min-height:200px;border:2px dashed #2563eb;border-radius:8px;background:rgba(37,99,235,.06)" alt="点击此处插入图片"></div>',
-'fig-text': '<div class="cols-2" style="margin-top:12px;align-items:start"><div><div class="card"><h3>标题</h3><div class="body-sm mt-8">双击修改左侧文字内容</div></div></div><div class="fig-hero" style="margin-top:0"><img src="" style="max-height:450px;min-width:200px;min-height:200px;border:2px dashed #2563eb;border-radius:8px;background:rgba(37,99,235,.06)" alt="点击此处插入图片"></div></div>'
-};
+
 
 // preset dropdown item hover
 document.querySelectorAll('#presetDropdown .preset-item').forEach(el=>{
@@ -1982,11 +2098,89 @@ document.querySelectorAll('#presetDropdown .preset-item').forEach(el=>{
 });
 })();
 
+/* ================= 幻灯背景色（v1.9.0） ================= */
+$('slideBgColor').addEventListener('input', e=>{
+  const s = slides()[cur]; if(!s) return;
+  snapshot();
+  s.style.background = e.target.value;
+  refreshThumbs(); scheduleAutoSave();
+  statusEl.textContent = '当前页背景色已改为 ' + e.target.value;
+});
+
+/* ================= 格式刷（v1.9.0） ================= */
+let painterStyle = null;
+const btnPainter = $('btnPainter');
+btnPainter.addEventListener('click', ()=>{
+  if(!sel){ toast('请先选中一个源元素'); return; }
+  if(painterStyle){
+    painterStyle = null;
+    btnPainter.classList.remove('primary');
+    statusEl.textContent = '格式刷已取消';
+    return;
+  }
+  const cs = doc.defaultView.getComputedStyle(sel);
+  painterStyle = {
+    fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
+    color: cs.color, backgroundColor: cs.backgroundColor,
+    textAlign: cs.textAlign, lineHeight: cs.lineHeight,
+    border: cs.border, borderRadius: cs.borderRadius,
+    padding: cs.padding, boxShadow: cs.boxShadow, fontFamily: cs.fontFamily
+  };
+  btnPainter.classList.add('primary');
+  statusEl.textContent = '🖌 格式刷已吸取——点击目标元素应用（再点格式刷取消）';
+});
+
+/* ================= 右键菜单（v1.9.0） ================= */
+const ctxMenu = $('ctxMenu');
+document.addEventListener('contextmenu', e=>{
+  if(!doc || mode!=='edit') return;
+  const inFrame = e.target === frame || frame.contains(e.target);
+  if(!inFrame && !e.target.closest('#fmtBar')) return;
+  e.preventDefault();
+  ctxMenu.style.display = 'block';
+  ctxMenu.style.left = Math.min(e.clientX, window.innerWidth - 180)+'px';
+  ctxMenu.style.top  = Math.min(e.clientY, window.innerHeight - 280)+'px';
+});
+document.addEventListener('click', ()=>{ ctxMenu.style.display='none'; });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') ctxMenu.style.display='none'; });
+ctxMenu.addEventListener('mousedown', e=>{ e.stopPropagation(); });
+ctxMenu.addEventListener('click', e=>{
+  e.stopPropagation();
+  const item = e.target.closest('[data-ctx]'); if(!item) return;
+  ctxMenu.style.display='none';
+  const act = item.dataset.ctx;
+  if(act==='copy' && sel){ window.__dsClipboard = sel.outerHTML; statusEl.textContent='已复制元素'; }
+  if(act==='paste' && window.__dsClipboard){
+    const s = slides()[cur]; if(!s) return;
+    snapshot();
+    const tmp = doc.createElement('div'); tmp.innerHTML = window.__dsClipboard;
+    const el = tmp.firstElementChild; if(!el) return;
+    s.appendChild(el); toFreePosition(el, true);
+    el.style.left=(parseFloat(el.style.left)||0)+24+'px'; el.style.top=(parseFloat(el.style.top)||0)+24+'px';
+    selectEl(el); refreshThumbs(); scheduleAutoSave();
+  }
+  if(act==='dup' && sel){
+    snapshot();
+    const c = sel.cloneNode(true);
+    sel.parentNode.insertBefore(c, sel.nextSibling);
+    toFreePosition(c, true);
+    c.style.left=(parseFloat(c.style.left)||0)+24+'px'; c.style.top=(parseFloat(c.style.top)||0)+24+'px';
+    selectEl(c); refreshThumbs(); scheduleAutoSave();
+    statusEl.textContent='已复制元素';
+  }
+  if(act==='front' && sel){ snapshot(); sel.parentNode.appendChild(sel); positionHandles(); scheduleAutoSave(); statusEl.textContent='已置于顶层'; }
+  if(act==='back' && sel){ snapshot(); const p=sel.parentNode; p.insertBefore(sel, p.firstElementChild); positionHandles(); scheduleAutoSave(); statusEl.textContent='已置于底层'; }
+  if(act==='unlock' && sel) btnUnlock.click();
+  if(act==='del' && sel){ snapshot(); sel.remove(); clearSel(); statusEl.textContent='已删除元素'; }
+});
+
 /* ================= 初始化 ================= */
 applyZoom();
 statusEl.textContent = '点击「打开 HTML」选择课件文件（自包含 .html 最佳）';
 maybeResume();
 })();
 </script>
+
+
 </body>
 </html>
